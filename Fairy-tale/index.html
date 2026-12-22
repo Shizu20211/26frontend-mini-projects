@@ -616,34 +616,163 @@
       background: #b77c3c42;
       border-color: #884722;
     }
+    /* Seasonal ink, light and fine outlines. No fill behind the seal. */
     #forge {
       position: relative;
       height: 30cqw;
-      color: #643820;
+      --ink: #963418;
+      --light: #ff7214;
+      --core: #fff3ac;
+      pointer-events: none;
     }
-    /* Glow follows only the opaque strokes and emblem pixels. */
-    #forge .seal {
-      color: #fff6b5;
-      filter: drop-shadow(0 0 1px #9b4100) drop-shadow(0 0 2px #ee8500);
-      animation: furnacePulse 1.9s ease-in-out infinite alternate;
+    #forge[data-season='1'] {
+      --ink: #163987;
+      --light: #2589ff;
+      --core: #cbffff;
     }
-    #forge .seal i {
-      box-shadow: none;
-      border-width: max(1px, 0.16cqw);
+    #forge[data-season='2'] {
+      --ink: #89052c;
+      --light: #ff174f;
+      --core: #ffd3e3;
     }
-    #forge .seal img {
-      filter: brightness(1.45) drop-shadow(0 0 1px #b95600);
+    #forge[data-season='3'],
+    #forge.discovered {
+      --ink: #915203;
+      --light: #efac0e;
+      --core: #fffbe2;
     }
-    #forge.ready .seal {
-      color: #fffde9;
-      animation-duration: 0.8s;
-      filter: drop-shadow(0 0 1px #b64300) drop-shadow(0 0 3px #ff7400);
+    .astrolabe {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 29cqw;
+      height: 29cqw;
+      color: var(--ink);
+      perspective: 50cqw;
     }
-    @keyframes furnacePulse {
+    .astrolabe svg,
+    .orbit {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.25;
+      overflow: visible;
+    }
+    .astrolabe svg {
+      filter: drop-shadow(0 0 0.12cqw var(--light));
+    }
+    .astrolabe .lit {
+      stroke: var(--core);
+      stroke-width: 1;
+      filter: drop-shadow(0 0 1px var(--light));
+    }
+    .dial,
+    .star,
+    .orbit {
+      transform-origin: center;
+      animation: spin 32s linear infinite;
+    }
+    .star {
+      animation-duration: 46s;
+      animation-direction: reverse;
+      opacity: 0.55;
+    }
+    .orbit {
+      animation-duration: 18s;
+      opacity: 0.28;
+    }
+    .orbit:nth-of-type(2) {
+      animation-duration: 26s;
+      animation-direction: reverse;
+    }
+    .orbit:nth-of-type(3) {
+      animation-duration: 37s;
+    }
+    .orbit svg {
+      transform: rotateZ(var(--angle)) rotateX(68deg);
+    }
+    .orbit ellipse {
+      stroke: var(--ink);
+      stroke-width: 2.8;
+    }
+    .orbit .trail {
+      stroke: var(--core);
+      stroke-width: 1.6;
+      stroke-dasharray: 64 17 4 25;
+    }
+    .sigil {
+      position: absolute;
+      width: 36%;
+      height: 36%;
+      left: 32%;
+      top: 32%;
+      object-fit: contain;
+      filter: brightness(1.42) drop-shadow(0 0 1px var(--ink))
+        drop-shadow(0 0 0.35cqw var(--light));
+      animation: levitate 2s ease-in-out infinite alternate;
+    }
+    @keyframes levitate {
       to {
-        filter: drop-shadow(0 0 1px #ae4300) drop-shadow(0 0 3px #ff9300)
-          drop-shadow(0 0 2px #ffa000);
+        transform: translateY(-0.45cqw);
       }
+    }
+    #forge:not([data-count='0']) .orbit:first-of-type,
+    #forge:is([data-count='2'], [data-count='3']) .orbit:nth-of-type(2),
+    #forge[data-count='3'] :is(.orbit, .star) {
+      opacity: 1;
+    }
+    #forge[data-count='3'] .astrolabe {
+      filter: drop-shadow(0 0 0.22cqw var(--light));
+    }
+    #forge.casting .sigil {
+      opacity: 0;
+    }
+    .ingredient,
+    .reward-gem,
+    .comet,
+    .sparkle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      translate: -50% -50%;
+      width: 7cqw;
+      height: 7cqw;
+      object-fit: contain;
+      filter: drop-shadow(0 0 0.25cqw var(--core)) drop-shadow(0 0 0.45cqw var(--light));
+    }
+    .reward-gem {
+      width: 11cqw;
+      height: 11cqw;
+    }
+    .sparkle,
+    .comet {
+      width: 0.65cqw;
+      height: 0.65cqw;
+      background: var(--core);
+      border-radius: 50%;
+    }
+    .sparkle {
+      clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+      width: 1.5cqw;
+      height: 1.5cqw;
+    }
+    #fusion-status {
+      font-size: clamp(12px, 1.55cqw, 18px);
+      line-height: 1.4;
+    }
+    #fusion-status strong {
+      display: block;
+      font-size: 1.18em;
+      letter-spacing: 0.18em;
+    }
+    body.fusing .turn-arrow {
+      visibility: hidden;
+    }
+    body.fusing #book button:not([data-do='collect']) {
+      pointer-events: none;
     }
     dialog,
     #panel {
@@ -1245,9 +1374,8 @@
                 'right',
                 'ALCHEMY',
                 '碎片熔爐',
-                `<div id="forge" class="${selected.length === 3 ? 'ready' : ''}">` +
-                  seal(m) +
-                  '</div><p>' +
+                furnaceArt() +
+                  '<p id="fusion-status" role="status">' +
                   (selected.map(fragmentName).join(' · ') || '等待投入碎片') +
                   '　' +
                   selected.length +
@@ -1325,17 +1453,227 @@
         );
       }
 
-      function completeFusion(ids) {
+      function furnaceArt() {
+        const marks = Array.from(
+          { length: 12 },
+          (_, i) => `
+          <g transform="rotate(${i * 30} 150 150)">
+            <path d="M150 6v9 M145 24l5-7 5 7-5 7z M139 11v5 M161 11v5"/>
+            <path class="lit" d="M150 17v13"/>
+            ${i % 3 === 0 ? '<path d="M143 33h14l-7 9z" fill="currentColor"/>' : ''}
+          </g>`
+        ).join('');
+        const points = Array.from({ length: 12 }, (_, i) => {
+          const angle = (i * 5 * Math.PI) / 6;
+          return [150 + 103 * Math.cos(angle), 150 + 103 * Math.sin(angle)].join(',');
+        }).join(' ');
+        return `<div id="forge" data-season="${q}" data-count="${
+          selected.length
+        }" aria-hidden="true">
+          <div class="astrolabe">
+            <svg viewBox="0 0 300 300">
+              <g class="dial">
+                <circle cx="150" cy="150" r="142" stroke-dasharray="41 6 5 4" stroke-width="2"/>
+                <circle cx="150" cy="150" r="118"/>
+                ${marks}
+              </g>
+              <g class="star">
+                <polygon points="${points}"/>
+                <circle cx="150" cy="150" r="106" stroke-dasharray="2 4"/>
+                <circle cx="150" cy="150" r="101" class="lit"/>
+              </g>
+              <circle cx="150" cy="150" r="63" stroke-width="3"/>
+              <circle cx="150" cy="150" r="63" class="lit"/>
+              <circle cx="150" cy="150" r="57" stroke-dasharray="12 4 2 4"/>
+            </svg>
+            ${[0, 60, 120]
+              .map(
+                (angle) => `<div class="orbit" style="--angle:${angle}deg">
+              <svg viewBox="0 0 300 300">
+                <ellipse cx="150" cy="150" rx="148" ry="135"/>
+                <ellipse class="trail" cx="150" cy="150" rx="148" ry="135"/>
+              </svg>
+            </div>`
+              )
+              .join('')}
+            <img class="sigil" src="${emblem(m)}" alt="">
+          </div>
+        </div>`;
+      }
+
+      let pendingReward = null;
+      function center(node) {
+        const rect = node.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      }
+
+      function effectNode(parent, klass, source) {
+        const node = document.createElement(source ? 'img' : 'i');
+        node.className = klass;
+        if (source) node.src = source;
+        parent.append(node);
+        return node;
+      }
+
+      // Sample a spiral in screen space so the artwork stays upright.
+      function summon(forge, id, index) {
+        const radius = forge.offsetHeight * 0.36;
+        const origin = center(forge);
+        const start = portrait.matches
+          ? origin
+          : center(spread.querySelector('[data-do="pick' + id + '"] img'));
+        const frames = [];
+        for (let n = 0; n <= 90; n++) {
+          const t = n / 90;
+          const arrival = 1 - Math.pow(1 - Math.min(1, t / 0.23), 3);
+          const collapse = Math.max(0, (t - 0.64) / 0.36) ** 2;
+          const angle = (index * 2 * Math.PI) / 3 - Math.PI / 2 + Math.PI * 2.6 * t * t;
+          const r = radius * (1 - collapse);
+          const x = (start.x - origin.x) * (1 - arrival) + Math.cos(angle) * r * arrival;
+          const y = (start.y - origin.y) * (1 - arrival) + Math.sin(angle) * r * arrival;
+          frames.push({
+            transform: `translate(${x}px,${y}px) scale(${
+              (0.5 + 0.5 * arrival) * (1 - collapse)
+            })`,
+            opacity: Math.min(1, t * 12, (1 - t) * 15),
+          });
+        }
+        for (let k = 1; k <= 4; k++) {
+          const dot = effectNode(forge, 'comet');
+          dot.style.width = dot.style.height = 0.82 - 0.12 * k + 'cqw';
+          dot
+            .animate(frames, { duration: 1850, delay: k * 23, fill: 'both' })
+            .finished.then(() => dot.remove());
+        }
+        const input = effectNode(forge, 'ingredient', gem(id));
+        return input
+          .animate(frames, { duration: 1850, fill: 'both' })
+          .finished.then(() => input.remove());
+      }
+
+      async function completeFusion(ids) {
+        if (busy || pendingReward) return;
         if (new Set(ids).size !== 3 || ids.some((i) => !stock[i]))
           return show('碎片不足', '請重新選擇三種不同碎片。');
+        busy = true;
+        panel.hidden = true;
+        document.body.classList.add('fusing');
+        spread.lastElementChild.classList.add('visible');
+        spread.firstElementChild.classList.remove('visible');
+        sideIndex = 1;
+        const forge = el('forge'),
+          status = el('fusion-status'),
+          actions = forge.parentElement.querySelector('.bottom');
         const result = Math.floor(Math.random() * (m + 1));
+        const fresh = !seen[result];
+        pendingReward = result;
+        // Settle exactly once. Collecting only finishes the presentation.
         ids.forEach((i) => stock[i]--);
         stock[result]++;
         seen[result] = true;
-        selected = [];
         historyList.unshift('熔煉 · ' + fragmentName(result));
+        selected = [];
+        actions.replaceChildren();
+        status.textContent = '魔力凝聚中……';
+        forge.classList.add('casting');
+        forge.dataset.count = 3;
+        const rings = forge
+          .getAnimations({ subtree: true })
+          .filter((a) => a.animationName === 'spin');
+        const reward = effectNode(forge, 'reward-gem', gem(result));
+        reward.hidden = true;
+        if (!reduce) {
+          rings.forEach((a) => a.updatePlaybackRate(5));
+          await Promise.all(ids.map((id, index) => summon(forge, id, index)));
+          const flash = effectNode(forge, 'sparkle');
+          await flash.animate(
+            [{ transform: 'scale(0)' }, { transform: 'scale(7)' }, { transform: 'scale(0)' }],
+            320
+          ).finished;
+          flash.remove();
+          rings.forEach((a) => a.updatePlaybackRate(1));
+          for (let i = 0; i < (fresh ? 24 : 12); i++) {
+            const spark = effectNode(forge, 'sparkle');
+            spark
+              .animate(
+                [
+                  { transform: 'scale(.2)' },
+                  {
+                    transform: `rotate(${i * 137.5}deg) translateY(-${9 + (i % 6)}cqw)`,
+                    opacity: 0,
+                  },
+                ],
+                { duration: 780, easing: 'ease-out' }
+              )
+              .finished.then(() => spark.remove());
+          }
+        }
+        if (fresh) forge.classList.add('discovered');
+        reward.hidden = false;
+        status.innerHTML = `<strong>${
+          fresh ? '全新碎片解鎖' : '熔煉成功'
+        }</strong>獲得 ${fragmentName(result)} ×1`;
+        if (!reduce)
+          await reward.animate(
+            [
+              { transform: 'scale(0)' },
+              { transform: 'scale(1.16)', offset: 0.72 },
+              { transform: 'scale(1)' },
+            ],
+            650
+          ).finished;
+        actions.innerHTML = btn('collect', '收下碎片', 'action');
+        actions.firstElementChild.focus({ preventScroll: true });
+      }
+
+      async function collectReward() {
+        if (pendingReward === null) return;
+        const id = pendingReward;
+        pendingReward = null;
+        const reward = book.querySelector('.reward-gem');
+        const slot = () => spread.querySelector('[data-do="pick' + id + '"]');
+        const atlasTab = el('tabs').firstElementChild;
+        const target = portrait.matches ? atlasTab : slot() || spread.firstElementChild;
+        if (!reduce) {
+          const from = center(reward),
+            to = center(target);
+          const flying = reward.cloneNode();
+          Object.assign(flying.style, {
+            position: 'fixed',
+            left: from.x + 'px',
+            top: from.y + 'px',
+            width: reward.offsetWidth + 'px',
+            height: reward.offsetHeight + 'px',
+            zIndex: 12,
+            pointerEvents: 'none',
+            filter: 'drop-shadow(0 0 6px #ffbd48)',
+          });
+          document.body.append(flying);
+          reward.hidden = true;
+          await flying.animate(
+            [
+              { transform: 'scale(1)' },
+              {
+                transform: `translate(${to.x - from.x}px,${to.y - from.y}px) scale(.16)`,
+                opacity: 0.15,
+              },
+            ],
+            { duration: 500, easing: 'ease-in', fill: 'forwards' }
+          ).finished;
+          flying.remove();
+        }
+        document.body.classList.remove('fusing');
+        busy = false;
         render();
-        show('熔煉完成', '獲得 ' + fragmentName(result) + ' ×1', null, '', gem(result));
+        const destination = portrait.matches ? el('tabs').firstElementChild : slot();
+        if (!reduce && destination)
+          destination.animate(
+            [
+              { filter: 'brightness(1.9)', transform: 'scale(1.12)' },
+              { filter: 'brightness(1)', transform: 'scale(1)' },
+            ],
+            440
+          );
       }
 
       function openPicker() {
@@ -1368,11 +1706,13 @@
         const furnace = el('forge');
         modal.addEventListener(
           'close',
-          () => furnace.classList.toggle('ready', selected.length === 3),
+          () => {
+            if (!busy) furnace.dataset.count = selected.length;
+          },
           { once: true }
         );
         function refresh() {
-          furnace.classList.toggle('ready', draft.size === 3);
+          furnace.dataset.count = draft.size;
           for (const button of el('picker').children) {
             const i = Number(button.dataset.choice);
             const chosen = draft.has(i);
@@ -1713,6 +2053,7 @@
       el('dawn').onchange = theme;
       document.addEventListener('click', (e) => {
         const a = e.target.closest('[data-do]')?.dataset.do;
+        if (a === 'collect') return collectReward();
         if (!a || busy) return;
         if (intro) return;
         const i = Number(a.match(/\d+/)?.[0]);
