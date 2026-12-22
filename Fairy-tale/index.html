@@ -511,10 +511,19 @@
       letter-spacing: 0.25em;
       font-size: 1.7cqw;
     }
-    #loader .travel-note {
+    .travel-note {
+      position: fixed;
+      z-index: 8;
+      left: 4%;
+      right: 4%;
+      bottom: calc(3dvh + env(safe-area-inset-bottom));
+      text-align: center;
+      text-wrap: balance;
+      opacity: 0.7;
+      pointer-events: none;
       display: block;
-      margin: 1em auto 0;
-      font-size: clamp(10px, 3.05vw, 14px);
+      margin: 0;
+      font-size: clamp(15px, 4.575vw, 21px);
       letter-spacing: 0.02em;
       line-height: 1.6;
       text-shadow: 0 1px 5px #000;
@@ -765,7 +774,17 @@
     body.fusing .turn-arrow {
       visibility: hidden;
     }
-    body.fusing #book button:not([data-do='collect']) {
+    #collectAnywhere {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 15;
+      background: transparent;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.fusing #book button {
       pointer-events: none;
     }
     dialog,
@@ -1087,6 +1106,13 @@
   <body class="intro">
     <div id="scene"></div>
     <canvas></canvas>
+    <p class="travel-note" hidden>勇者初次啟程會花費較長的時間準備裝備，請稍稍等候&gt;&lt;</p>
+    <button
+      id="collectAnywhere"
+      data-do="collect"
+      aria-label="點擊任一處收下碎片"
+      hidden
+    ></button>
     <header>
       <b>NICEE</b
       ><button id="home" data-do="home" title="回到封面">
@@ -1555,7 +1581,7 @@
       }
 
       async function completeFusion(ids) {
-        if (busy || pendingReward) return;
+        if (busy || pendingReward !== null) return;
         if (new Set(ids).size !== 3 || ids.some((i) => !stock[i]))
           return show('碎片不足', '請重新選擇三種不同碎片。');
         busy = true;
@@ -1588,12 +1614,13 @@
         status.innerHTML = `<strong>${
           fresh ? '全新碎片解鎖' : '熔煉成功'
         }</strong>獲得 ${fragmentName(result)} ×1`;
-        actions.innerHTML = btn('collect', '收下碎片', 'action');
-        actions.firstElementChild.focus({ preventScroll: true });
+        el('collectAnywhere').hidden = false;
+        el('collectAnywhere').focus({ preventScroll: true });
       }
 
       async function collectReward() {
         if (pendingReward === null) return;
+        el('collectAnywhere').hidden = true;
         const id = pendingReward;
         pendingReward = null;
         const reward = book.querySelector('.reward-gem');
@@ -1883,6 +1910,7 @@
         for (const e of [loader, cover, book, el('scene')])
           e.getAnimations().forEach((a) => a.cancel());
         book.querySelectorAll('.leaf').forEach((n) => n.remove());
+        $('.travel-note').hidden = true;
         cover.hidden = loader.hidden = true;
         book.inert = false;
       }
@@ -1926,9 +1954,8 @@
         const ticket = ++run;
         document.body.classList.add('intro');
         cover.hidden = loader.hidden = false;
-        loader.innerHTML =
-          seal(m) +
-          '<p>正在喚醒沉睡的童話<small id="percent">0%</small><span class="travel-note">勇者初次啟程會花費較長的時間準備裝備，請耐心等候</span></p>';
+        $('.travel-note').hidden = false;
+        loader.innerHTML = seal(m) + '<p>正在喚醒沉睡的童話<small id="percent">0%</small></p>';
         const later = (ms, fn) =>
           setTimeout(() => {
             if (ticket === run) fn();
@@ -1960,6 +1987,13 @@
         loading = false;
         if (!results || results.includes(false))
           el('percent').textContent = '部分素材未載入，先行開書';
+        const note = $('.travel-note');
+        note.animate([{ opacity: 0.7 }, { opacity: 0 }], {
+          duration: 766,
+          delay: 284,
+        }).onfinish = () => {
+          if (ticket === run) note.hidden = true;
+        };
         anim(loader, [{ opacity: 1 }, { opacity: 0 }], 766, 284);
         anim(
           cover,
