@@ -511,6 +511,50 @@
       letter-spacing: 0.25em;
       font-size: 1.7cqw;
     }
+    #loader .travel-note {
+      display: block;
+      margin: 1em auto 0;
+      font-size: clamp(10px, 3.05vw, 14px);
+      letter-spacing: 0.02em;
+      line-height: 1.6;
+      text-shadow: 0 1px 5px #000;
+    }
+    #loader #percent {
+      font-size: clamp(12px, 1.5cqw, 18px);
+    }
+    #content:has(#picker) {
+      width: 100%;
+    }
+    #picker {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 2px;
+    }
+    #picker button {
+      margin: 0;
+      padding: 3px 1px;
+      line-height: 1.25;
+      background: #ffda8e0d;
+      border: 1px solid #aa804e;
+      border-radius: 5px;
+      font-size: clamp(11px, 3vw, 14px);
+      letter-spacing: 0;
+    }
+    #picker img {
+      display: block;
+      width: clamp(26px, 4.8dvh, 50px);
+      margin: auto;
+    }
+    #picker button[aria-pressed='true'] {
+      border-color: #ffdc85;
+      box-shadow: inset 0 0 12px #ffae4077;
+      background: #7c3e1d;
+    }
+    #pickerInfo {
+      font-size: 0.9em;
+      margin: 0.4em auto;
+    }
     .intro header,
     .intro footer {
       visibility: hidden;
@@ -1127,6 +1171,7 @@
         ];
       }
       function render() {
+        if (portrait.matches && page === 2) sideIndex = 1;
         renderSpread();
         updateVisiblePage();
       }
@@ -1227,6 +1272,7 @@
           '</h3><p>' +
           body +
           '</p>';
+        el('ok').disabled = false;
         el('ok').hidden = !accept;
         el('ok').textContent = label;
         el('ok').onclick = () => {
@@ -1281,18 +1327,82 @@
           '消耗 ' +
             selected.map(fragmentName).join('、') +
             ' 各一枚\n試玩隨機獲得一枚已開放碎片。',
-          () => {
-            const i = Math.floor(Math.random() * (m + 1));
-            selected.forEach((j) => stock[j]--);
-            stock[i]++;
-            seen[i] = true;
-            selected = [];
-            historyList.unshift('熔煉 · ' + fragmentName(i));
-            render();
-            show('熔煉完成', '獲得 ' + names[i] + '碎片 ×1', null, '', gem(i));
-          },
+          () => completeFusion(selected),
           '確認熔煉'
         );
+      }
+
+      function completeFusion(ids) {
+        if (new Set(ids).size !== 3 || ids.some((i) => !stock[i]))
+          return show('碎片不足', '請重新選擇三種不同碎片。');
+        const result = Math.floor(Math.random() * (m + 1));
+        ids.forEach((i) => stock[i]--);
+        stock[result]++;
+        seen[result] = true;
+        selected = [];
+        historyList.unshift('熔煉 · ' + fragmentName(result));
+        render();
+        show('熔煉完成', '獲得 ' + fragmentName(result) + ' ×1', null, '', gem(result));
+      }
+
+      function openPicker() {
+        const owned = stock.map((count, i) => i).filter((i) => stock[i] > 0);
+        // Draft choices are discarded on close. Only confirmation consumes stock.
+        const draft = new Set(selected);
+        show(
+          '我的碎片',
+          '選擇三種不同碎片，各消耗一枚。\n隨機獲得一枚已開放碎片。',
+          () => completeFusion([...draft]),
+          '確認熔煉'
+        );
+        el('content').insertAdjacentHTML(
+          'beforeend',
+          `
+          <div id="picker">
+            ${
+              owned
+                .map(
+                  (i) => `<button data-choice="${i}">
+              <img src="${gem(i)}" alt="">${fragmentName(i)}<br>
+              <span></span>
+            </button>`
+                )
+                .join('') || '尚無碎片'
+            }
+          </div>
+          <p id="pickerInfo" aria-live="polite"></p>`
+        );
+        const furnace = el('forge');
+        modal.addEventListener(
+          'close',
+          () => furnace.classList.toggle('ready', selected.length === 3),
+          { once: true }
+        );
+        function refresh() {
+          furnace.classList.toggle('ready', draft.size === 3);
+          for (const button of el('picker').children) {
+            const i = Number(button.dataset.choice);
+            const chosen = draft.has(i);
+            button.setAttribute('aria-pressed', String(chosen));
+            button.disabled = !chosen && draft.size === 3;
+            button.querySelector('span').textContent = (chosen ? '✓ ' : '') + '×' + stock[i];
+          }
+          el('pickerInfo').textContent =
+            owned.length < 3
+              ? '目前持有 ' + owned.length + ' 種，還差 ' + (3 - owned.length) + ' 種。'
+              : '已選 ' + draft.size + ' / 3　再點一次可取消';
+          el('ok').disabled = draft.size !== 3;
+          el('ok').textContent = '確認熔煉（' + draft.size + '/3）';
+        }
+        el('picker').onclick = (event) => {
+          const button = event.target.closest('[data-choice]');
+          if (!button) return;
+          const i = Number(button.dataset.choice);
+          if (draft.has(i)) draft.delete(i);
+          else if (draft.size < 3) draft.add(i);
+          refresh();
+        };
+        refresh();
       }
       function leaf(front, back, next = true) {
         const node = document.createElement('div');
@@ -1360,6 +1470,8 @@
       }
       async function flipSingle(position) {
         const previous = page * 2 + sideIndex;
+        // Mobile selection lives in the furnace dialog. Skip the desktop inventory leaf.
+        if (position === 4) position = previous === 5 ? 3 : 5;
         if (
           busy ||
           intro ||
@@ -1434,7 +1546,7 @@
       });
       async function turn(target) {
         if (isClosed()) return;
-        if (portrait.matches) return flipSingle(target * 2 + (target === 1 ? 1 : 0));
+        if (portrait.matches) return flipSingle(target * 2 + (target === 0 ? 0 : 1));
         if (busy || intro || target === page) return;
         sideIndex = 0;
         busy = true;
@@ -1493,10 +1605,12 @@
             image.src = url;
             try {
               await image.decode();
+              return true;
             } catch {
               console.warn('無法解碼圖片', url);
+              return false;
             } finally {
-              onProgress(++completed / urls.length);
+              onProgress(++completed, urls.length);
             }
           })
         );
@@ -1513,23 +1627,19 @@
         const ticket = ++run;
         document.body.classList.add('intro');
         cover.hidden = loader.hidden = false;
-        loader.innerHTML = seal(m) + '<p>正在喚醒沉睡的童話<small id="percent">0%</small></p>';
+        loader.innerHTML =
+          seal(m) +
+          '<p>正在喚醒沉睡的童話<small id="percent">0%</small><span class="travel-note">勇者初次啟程會花費較長的時間準備裝備，請耐心等候</span></p>';
         const later = (ms, fn) =>
           setTimeout(() => {
             if (ticket === run) fn();
           }, ms);
-        const start = performance.now();
-        let ready = 0;
-        const assets = preloadIntro((value) => {
-          ready = value;
+        let loading = true;
+        const assets = preloadIntro((completed, total) => {
+          if (loading && ticket === run)
+            el('percent').textContent =
+              Math.floor((completed * 100) / total) + '% · ' + completed + ' / ' + total;
         });
-        function progress(now) {
-          if (ticket !== run) return;
-          const n = Math.floor(Math.min(ready * 100, (now - start) / 26));
-          el('percent').textContent = n + '%';
-          if (n < 100) requestAnimationFrame(progress);
-        }
-        requestAnimationFrame(progress);
         const anim = (node, keyframes, duration, delay = 0) =>
           node.animate(keyframes, { duration, delay, easing: 'ease-in-out', fill: 'both' });
         anim(el('scene'), [{ opacity: 0 }, { opacity: 0.84 }], 2300, 750);
@@ -1537,7 +1647,7 @@
         // Keep the original 2.6s minimum and extend only the loading hold on slow links.
         const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
         let timeout;
-        await Promise.all([
+        const [, results] = await Promise.all([
           wait(2600),
           Promise.race([
             assets,
@@ -1548,8 +1658,9 @@
         ]);
         clearTimeout(timeout);
         if (ticket !== run) return;
-        ready = 1;
-        el('percent').textContent = '100%';
+        loading = false;
+        if (!results || results.includes(false))
+          el('percent').textContent = '部分素材未載入，先行開書';
         anim(loader, [{ opacity: 1 }, { opacity: 0 }], 766, 284);
         anim(
           cover,
@@ -1655,7 +1766,8 @@
             panel.hidden = true;
             break;
           case 'fuse':
-            fuse();
+            if (portrait.matches) openPicker();
+            else fuse();
             break;
           case 'records':
             show('試玩紀錄', historyList.slice(0, 12).join('\n') || '尚無紀錄');
