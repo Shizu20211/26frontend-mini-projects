@@ -621,35 +621,28 @@
       height: 30cqw;
       color: #643820;
     }
+    /* Glow follows only the opaque strokes and emblem pixels. */
     #forge .seal {
-      color: #8e4a13;
-      filter: drop-shadow(0 0 2px #fff4ac) drop-shadow(0 0 5px #ef840e);
-    }
-    #forge .seal::before {
-      content: '';
-      position: absolute;
-      inset: -10%;
-      border-radius: 50%;
-      background: radial-gradient(circle, #fff6ad 5%, #ffb92066 46%, #ff780000 70%);
+      color: #fff6b5;
+      filter: drop-shadow(0 0 1px #9b4100) drop-shadow(0 0 2px #ee8500);
       animation: furnacePulse 1.9s ease-in-out infinite alternate;
     }
+    #forge .seal i {
+      box-shadow: none;
+      border-width: max(1px, 0.16cqw);
+    }
     #forge .seal img {
-      filter: brightness(0.62) drop-shadow(0 0 3px #fff2b9);
+      filter: brightness(1.45) drop-shadow(0 0 1px #b95600);
     }
     #forge.ready .seal {
-      filter: drop-shadow(0 0 3px #fff496) drop-shadow(0 0 9px #ff5900);
-    }
-    #forge.ready .seal::before {
+      color: #fffde9;
       animation-duration: 0.8s;
+      filter: drop-shadow(0 0 1px #b64300) drop-shadow(0 0 3px #ff7400);
     }
     @keyframes furnacePulse {
-      from {
-        opacity: 0.42;
-        transform: scale(0.88);
-      }
       to {
-        opacity: 1;
-        transform: scale(1.08);
+        filter: drop-shadow(0 0 1px #ae4300) drop-shadow(0 0 3px #ff9300)
+          drop-shadow(0 0 2px #ffa000);
       }
     }
     dialog,
