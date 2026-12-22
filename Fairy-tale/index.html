@@ -732,8 +732,7 @@
     }
     .ingredient,
     .reward-gem,
-    .comet,
-    .sparkle {
+    .fusion-light {
       position: absolute;
       left: 50%;
       top: 50%;
@@ -747,17 +746,12 @@
       width: 11cqw;
       height: 11cqw;
     }
-    .sparkle,
-    .comet {
-      width: 0.65cqw;
-      height: 0.65cqw;
-      background: var(--core);
+    .fusion-light {
+      width: 26cqw;
+      height: 26cqw;
       border-radius: 50%;
-    }
-    .sparkle {
-      clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
-      width: 1.5cqw;
-      height: 1.5cqw;
+      background: radial-gradient(circle, white 0 41%, var(--core) 48%, transparent 71%);
+      filter: drop-shadow(0 0 1cqw var(--light));
     }
     #fusion-status {
       font-size: clamp(12px, 1.55cqw, 18px);
@@ -1515,40 +1509,49 @@
         return node;
       }
 
-      // Sample a spiral in screen space so the artwork stays upright.
-      function summon(forge, id, index) {
-        const radius = forge.offsetHeight * 0.36;
-        const origin = center(forge);
-        const start = portrait.matches
-          ? origin
-          : center(spread.querySelector('[data-do="pick' + id + '"] img'));
-        const frames = [];
-        for (let n = 0; n <= 90; n++) {
-          const t = n / 90;
-          const arrival = 1 - Math.pow(1 - Math.min(1, t / 0.23), 3);
-          const collapse = Math.max(0, (t - 0.64) / 0.36) ** 2;
-          const angle = (index * 2 * Math.PI) / 3 - Math.PI / 2 + Math.PI * 2.6 * t * t;
-          const r = radius * (1 - collapse);
-          const x = (start.x - origin.x) * (1 - arrival) + Math.cos(angle) * r * arrival;
-          const y = (start.y - origin.y) * (1 - arrival) + Math.sin(angle) * r * arrival;
-          frames.push({
-            transform: `translate(${x}px,${y}px) scale(${
-              (0.5 + 0.5 * arrival) * (1 - collapse)
-            })`,
-            opacity: Math.min(1, t * 12, (1 - t) * 15),
-          });
-        }
-        for (let k = 1; k <= 4; k++) {
-          const dot = effectNode(forge, 'comet');
-          dot.style.width = dot.style.height = 0.82 - 0.12 * k + 'cqw';
-          dot
-            .animate(frames, { duration: 1850, delay: k * 23, fill: 'both' })
-            .finished.then(() => dot.remove());
-        }
-        const input = effectNode(forge, 'ingredient', gem(id));
-        return input
-          .animate(frames, { duration: 1850, fill: 'both' })
-          .finished.then(() => input.remove());
+      async function mergeFragments(forge, ids, reward) {
+        const inputs = ids.map((id) => effectNode(forge, 'ingredient', gem(id)));
+        const movement = inputs.map((input, index) => {
+          const angle = (index * 2 * Math.PI) / 3 - Math.PI / 2;
+          const start = `translate(${10 * Math.cos(angle)}cqw,${10 * Math.sin(angle)}cqw)`;
+          return input.animate(
+            [
+              { transform: start, opacity: 0, filter: 'brightness(1)' },
+              {
+                transform: start,
+                opacity: 1,
+                filter: 'brightness(1.1) drop-shadow(0 0 .25cqw var(--core))',
+                offset: 0.18,
+              },
+              {
+                transform: 'translate(0,0)',
+                opacity: 1,
+                filter: 'brightness(2.3) drop-shadow(0 0 1cqw var(--core))',
+              },
+            ],
+            { duration: 2200, easing: 'ease-in-out', fill: 'both' }
+          ).finished;
+        });
+        const light = effectNode(forge, 'fusion-light');
+        const dim = { opacity: 0, transform: 'scale(.15)' };
+        const bright = { opacity: 1, transform: 'scale(1)' };
+        const engulf = light.animate([dim, bright], {
+          delay: 1460,
+          duration: 820,
+          easing: 'ease-in-out',
+          fill: 'both',
+        });
+        // Swap the artwork only while the opaque light covers the center.
+        await Promise.all([...movement, engulf.finished]);
+        inputs.forEach((input) => input.remove());
+        reward.hidden = false;
+        await light.animate([bright, { opacity: 0, transform: 'scale(1.08)' }], {
+          delay: 140,
+          duration: 760,
+          easing: 'ease-in-out',
+          fill: 'both',
+        }).finished;
+        light.remove();
       }
 
       async function completeFusion(ids) {
@@ -1577,51 +1580,14 @@
         status.textContent = '魔力凝聚中……';
         forge.classList.add('casting');
         forge.dataset.count = 3;
-        const rings = forge
-          .getAnimations({ subtree: true })
-          .filter((a) => a.animationName === 'spin');
         const reward = effectNode(forge, 'reward-gem', gem(result));
         reward.hidden = true;
-        if (!reduce) {
-          rings.forEach((a) => a.updatePlaybackRate(5));
-          await Promise.all(ids.map((id, index) => summon(forge, id, index)));
-          const flash = effectNode(forge, 'sparkle');
-          await flash.animate(
-            [{ transform: 'scale(0)' }, { transform: 'scale(7)' }, { transform: 'scale(0)' }],
-            320
-          ).finished;
-          flash.remove();
-          rings.forEach((a) => a.updatePlaybackRate(1));
-          for (let i = 0; i < (fresh ? 24 : 12); i++) {
-            const spark = effectNode(forge, 'sparkle');
-            spark
-              .animate(
-                [
-                  { transform: 'scale(.2)' },
-                  {
-                    transform: `rotate(${i * 137.5}deg) translateY(-${9 + (i % 6)}cqw)`,
-                    opacity: 0,
-                  },
-                ],
-                { duration: 780, easing: 'ease-out' }
-              )
-              .finished.then(() => spark.remove());
-          }
-        }
+        if (!reduce) await mergeFragments(forge, ids, reward);
         if (fresh) forge.classList.add('discovered');
         reward.hidden = false;
         status.innerHTML = `<strong>${
           fresh ? '全新碎片解鎖' : '熔煉成功'
         }</strong>獲得 ${fragmentName(result)} ×1`;
-        if (!reduce)
-          await reward.animate(
-            [
-              { transform: 'scale(0)' },
-              { transform: 'scale(1.16)', offset: 0.72 },
-              { transform: 'scale(1)' },
-            ],
-            650
-          ).finished;
         actions.innerHTML = btn('collect', '收下碎片', 'action');
         actions.firstElementChild.focus({ preventScroll: true });
       }
