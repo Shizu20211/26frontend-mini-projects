@@ -1236,6 +1236,11 @@
     .memory p {
       text-align: justify;
     }
+    .memory:has(.static-gold) p,
+    .credits-track p {
+      font-size: calc(1em - 2px);
+      text-align: center;
+    }
     .memory footer {
       position: static;
       display: block;
@@ -1276,7 +1281,7 @@
     }
     .credits-track .closing {
       min-height: 0;
-      height: min(57dvh, 520px, calc(88dvh - 155px));
+      margin: 1.6em auto;
     }
     .credits-track .closing span {
       clip-path: inset(0 100% 0 0);
@@ -1296,10 +1301,9 @@
     }
     .credits p {
       margin: 1.8em auto;
-      text-align: justify;
     }
     .credits h3 {
-      margin-top: 1.6em;
+      margin-top: 0;
     }
     .memory-wheel {
       position: absolute;
@@ -1683,8 +1687,8 @@
           });
           if (m < 2) {
             el('forge').classList.add('sleeping');
-            el('fusion-status').textContent = '魔法熔爐將於三月甦醒';
-            spread.querySelector('[data-do="fuse"]').textContent = '開放預告';
+            el('fusion-status').textContent = '碎片熔爐將於三月啟用';
+            el('fusion-status').style.marginTop = '5px';
           }
         }
       }
@@ -1731,7 +1735,7 @@
         '某天，主人再次翻開童話書，兔兔終於迎來期待已久的重逢。',
         '而《永恆童話之書》中，也多了一篇屬於兔兔自己的故事——《未曾被遺忘的兔兔》。',
       ];
-      const lastWords = ['「故事或許會落幕，', '但曾經的陪伴，', '從未被遺忘。」'];
+      const lastWords = ['故事或許會落幕，', '但曾經的陪伴，', '從未被遺忘。'];
       const endingKey = 'nicee.fairytale.2027.ending';
       let watched = false;
       try {
@@ -1863,7 +1867,13 @@
           controls = $('.ending .controls');
         const fusionMs = reduce ? 0 : 4000;
         const rollMs = Math.max(30000, Math.min(42000, track.offsetHeight * 30));
-        const closingAt = fusionMs + rollMs;
+        const rollStart = Math.max(0, fusionMs - 550);
+        const revealLead = Math.min(
+          4500,
+          (credits.clientHeight * 0.24 * rollMs) /
+            (closing.offsetTop + closing.offsetHeight / 2 + credits.clientHeight * 0.12)
+        );
+        const closingAt = rollStart + rollMs - revealLead;
         const animations = [];
         function cue(node, frames, delay, duration) {
           const motion = node.animate(frames, {
@@ -1940,21 +1950,20 @@
           last = now;
           if (elapsed <= fusionMs + 100)
             for (const motion of animations) motion.currentTime = elapsed;
-          const progress = Math.max(0, Math.min(1, (elapsed - fusionMs) / rollMs));
-          // Use actual wrapped height so the last block stops exactly at the centre.
-          const distance =
-            closing.offsetTop + closing.offsetHeight / 2 + credits.clientHeight / 2;
-          track.style.transform = `translateY(${
-            credits.clientHeight - distance * progress
-          }px)`;
+          const progress = Math.max(0, Math.min(1, (elapsed - rollStart) / rollMs));
+          // Fade in below the fusion flash and keep the quote on the moving track.
+          const start = credits.clientHeight * 0.62;
+          const end = (credits.clientHeight - closing.offsetHeight) / 2 - closing.offsetTop;
+          track.style.opacity = Math.max(0, Math.min(1, (elapsed - rollStart) / 850));
+          track.style.transform = `translateY(${start + (end - start) * progress}px)`;
           if (elapsed >= closingAt) {
             if (!paint) {
               controls.classList.add('quiet');
               paint = goldReveal(closing);
             }
-            const time = reduce ? 6500 : Math.max(0, elapsed - closingAt - 500);
+            const time = reduce ? 6500 : elapsed - closingAt;
             paint(time);
-            if (time >= 6500) {
+            if (time >= 6500 && progress === 1) {
               if (!preview) {
                 watched = true;
                 try {
@@ -2304,7 +2313,7 @@
       function openPicker() {
         if (m < 2)
           return show(
-            '魔法熔爐尚未甦醒',
+            '碎片熔爐尚未啟用',
             '第三枚童話碎片降臨時，熔爐將再次燃起。\n2027 年 3 月開放'
           );
         const owned = stock.map((_, i) => i).filter((i) => stock[i] && i <= m);
