@@ -1417,12 +1417,6 @@
       <label
         >模擬月份
         <select id="month"></select></label
-      ><label
-        >破曉場景
-        <select id="dawn">
-          <option>dawn03</option>
-          <option>dawn01</option>
-        </select></label
       >
       <button data-do="ending-preview">預覽十二月終章</button>
       <button data-do="missing">模擬缺少一枚</button>
@@ -1503,11 +1497,11 @@
         .map((t, i) => '<option value="' + i + '">' + pad(i + 1) + ' 月 · ' + t + '</option>')
         .join('');
       // 每次載入只抽一次，切換月份或裝置尺寸時沿用同一張破曉背景。
-      el('dawn').value = Math.random() < 0.5 ? 'dawn01' : 'dawn03';
+      const dawnScene = Math.random() < 0.5 ? 'dawn01' : 'dawn03';
       let sceneSrc, coverSrc;
       function setArtwork() {
         const start = 2 * Math.floor(m / 2) + 1;
-        sceneSrc = art(['dyingsun', 'newmoon', 'bloodmoon', el('dawn').value][q]);
+        sceneSrc = art(['dyingsun', 'newmoon', 'bloodmoon', dawnScene][q]);
         coverSrc = art('book-cover' + start + '-' + (start + 1));
         el('scene').style.backgroundImage = 'url(' + sceneSrc + ')';
         cover.style.backgroundImage = 'url(' + coverSrc + ')';
@@ -2777,7 +2771,6 @@
         panel.hidden = true;
         if (!reduce) play();
       };
-      el('dawn').onchange = theme;
       document.addEventListener('click', (e) => {
         const a = e.target.closest('[data-do]')?.dataset.do;
         if (a === 'collect') return collectReward();
