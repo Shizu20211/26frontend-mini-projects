@@ -899,9 +899,15 @@
       display: grid;
       gap: 16px;
     }
+    /* Font Awesome Free v7.3.1 by @fontawesome - https://fontawesome.com
+       License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc. */
     select {
-      background: #36231b;
-      padding: 6px;
+      appearance: none;
+      -webkit-appearance: none;
+      background: #36231b
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 640'%3E%3Cpath fill='%23dbb367' d='M297.4 470.6C309.9 483.1 330.2 483.1 342.7 470.6L534.7 278.6C547.2 266.1 547.2 245.8 534.7 233.3C522.2 220.8 501.9 220.8 489.4 233.3L320 402.7L150.6 233.4C138.1 220.9 117.8 220.9 105.3 233.4C92.8 245.9 92.8 266.2 105.3 278.7L297.3 470.7z'/%3E%3C/svg%3E")
+        right 7px center/14px no-repeat;
+      padding: 6px 26px 6px 6px;
     }
     @media (max-aspect-ratio: 1/1) {
       header,
@@ -1180,7 +1186,7 @@
       }
     }
     :is(#content, #panel, .credits)::-webkit-scrollbar {
-      width: var(--scroll-size, 7px);
+      width: var(--scroll-size, 5px);
     }
     :is(#content, #panel, .credits)::-webkit-scrollbar-thumb {
       background: #8d574a;
@@ -1252,13 +1258,41 @@
       position: relative;
     }
     .credits {
-      height: min(57dvh, 520px);
-      overflow: auto;
+      position: relative;
+      height: min(57dvh, 520px, calc(88dvh - 155px));
+      overflow: hidden;
+      cursor: pointer;
       overscroll-behavior: contain;
       mask-image: linear-gradient(transparent, #000 10% 90%, transparent);
       padding: 0 7%;
       line-height: 2;
       letter-spacing: 0.05em;
+    }
+    .credits-track {
+      position: relative;
+      display: flow-root;
+      transform: translateY(100vh);
+      will-change: transform;
+    }
+    .credits-track .closing {
+      min-height: 0;
+      height: min(57dvh, 520px, calc(88dvh - 155px));
+    }
+    .credits-track .closing span {
+      clip-path: inset(0 100% 0 0);
+    }
+    .memory .static-gold {
+      min-height: 0;
+      margin: 1.6em auto;
+    }
+    .ending .controls {
+      transition: opacity 0.4s;
+    }
+    .ending .controls.quiet {
+      opacity: 0;
+    }
+    .ending .controls.quiet:focus-within {
+      opacity: 1;
     }
     .credits p {
       margin: 1.8em auto;
@@ -1268,10 +1302,11 @@
       margin-top: 1.6em;
     }
     .memory-wheel {
-      position: relative;
+      position: absolute;
+      inset: 0;
       width: min(48vw, 24dvh, 200px);
       aspect-ratio: 1;
-      margin: 2em auto;
+      margin: auto;
       border: 1px solid #bc93566b;
       border-radius: 50%;
     }
@@ -1283,7 +1318,18 @@
       translate: -50% -50%;
       filter: drop-shadow(0 0 5px #f3bd6066);
     }
-    .memory-wheel img:last-child {
+    .fusion-flare {
+      position: absolute;
+      inset: -16%;
+      background: radial-gradient(
+        circle,
+        white 0 24%,
+        #fff2bb 32%,
+        #ffb4477a 48%,
+        transparent 70%
+      );
+    }
+    .memory-wheel img:last-of-type {
       width: 43%;
     }
     .closing {
@@ -1541,7 +1587,6 @@
         if (portrait.matches && page === 2) sideIndex = 1;
         renderSpread();
         updateVisiblePage();
-        if (!intro && !busy) animateTitles();
       }
       function updateVisiblePage() {
         const position = page * 2 + sideIndex;
@@ -1723,25 +1768,6 @@
           )
         );
       }
-      function animateTitles() {
-        stagger(el('home'), 'home');
-        stagger(el('chapter'), 'chapter' + q);
-        spread.querySelectorAll('h2').forEach((h) => {
-          if (h.offsetWidth) stagger(h, 'title' + h.textContent);
-        });
-        const products = spread.querySelector('.right .list');
-        if (products?.offsetWidth && !appeared.has('products') && !reduce) {
-          appeared.add('products');
-          [...products.children].forEach((item, i) =>
-            item.animate([{ opacity: 0 }, { opacity: 1 }], {
-              duration: 420,
-              delay: i * 65,
-              fill: 'backwards',
-            })
-          );
-        }
-      }
-
       function detail(i, manual = false) {
         const locked = i > m && !seen[i],
           final = i === 11 && endingUnlocked();
@@ -1760,7 +1786,7 @@
           i !== 11
             ? [memories[i]]
             : final
-            ? [...endingText, lastWords.join('')]
+            ? [...endingText]
             : [
                 memories[11],
                 endingText[1].slice(0, -1) + '……',
@@ -1771,6 +1797,7 @@
           `
           <article class="memory"><b>記憶殘章 · ${pad(i + 1)}　${chaptersOfMemory[i]}</b>
           ${paragraphs.map((line) => '<p>' + line + '</p>').join('')}
+          ${final ? goldWords() : ''}
           <footer>收藏進度　${seen.filter(Boolean).length} / 12</footer>
           ${final ? btn('ending', '重溫故事　✦', 'action') : ''}</article>`
         );
@@ -1797,107 +1824,151 @@
       modal.addEventListener('close', () => {
         if (!modal.open) stopEnding();
       });
+      function goldWords(animated = false) {
+        return `<div class="closing ${animated ? '' : 'static-gold'}">
+          ${lastWords.map((line) => '<span>' + line + '</span>').join('')}
+          ${animated ? '<canvas aria-hidden="true"></canvas>' : ''}
+        </div>`;
+      }
+
       function playEnding(preview = false) {
         if (!preview && !endingUnlocked()) return;
         stopEnding();
         panel.hidden = true;
         modal.classList.add('finale');
         el('ok').hidden = true;
-        el('content').innerHTML = `<div class="ending">
-          <div class="credits" tabindex="0" aria-label="最終記憶">
-            <h3>最終記憶 · 重逢</h3>
-            <div class="memory-wheel">${files
-              .map((_, i) => {
-                const angle = (i * 360) / 11;
-                return `<img alt="" src="${gem(i)}" style="transform:${
-                  i === 11
-                    ? 'none'
-                    : `rotate(${angle}deg) translateY(-275%) rotate(${-angle}deg)`
-                }">`;
-              })
-              .join('')}</div>
-            ${endingText.map((line) => '<p>' + line + '</p>').join('')}
-            <div style="height:9em"></div>
+        const container = el('content');
+        container.innerHTML = `<div class="ending">
+          <div class="credits" tabindex="0" role="button" aria-label="暫停或繼續播放">
+            <div class="memory-wheel" aria-hidden="true">
+              ${files.map((_, i) => `<img alt="" src="${gem(i)}">`).join('')}
+              <i class="fusion-flare"></i>
+            </div>
+            <div class="credits-track">
+              <h3>最終記憶 · 重逢</h3>
+              ${endingText.map((line) => '<p>' + line + '</p>').join('')}
+              ${goldWords(true)}
+            </div>
           </div>
-          <div class="closing" hidden>${lastWords
-            .map((line) => '<span>' + line + '</span>')
-            .join('')}<canvas aria-hidden="true"></canvas></div>
-          <div class="controls"><button id="pauseEnding">暫停</button><button id="readEnding">閱讀全文</button></div></div>`;
+          <div class="controls"><button id="pauseEnding">暫停</button>
+          <button id="readEnding">閱讀全文</button></div>
+        </div>`;
         if (!modal.open) modal.showModal();
-        el('content').scrollTop = 0;
+        container.scrollTop = 0;
         const credits = $('.credits'),
+          wheel = $('.memory-wheel'),
+          track = $('.credits-track'),
           closing = $('.closing'),
-          toggle = el('pauseEnding');
-        let paused = false,
-          last = performance.now(),
-          elapsed = 0,
-          scroll = 0,
-          finalTime = 0,
-          paint;
-        const pause = (value) => {
-          credits.getAnimations({ subtree: true }).forEach((animation) => {
-            if (animation.playState !== 'finished')
-              value ? animation.pause() : animation.play();
+          toggle = el('pauseEnding'),
+          controls = $('.ending .controls');
+        const fusionMs = reduce ? 0 : 4000;
+        const rollMs = Math.max(30000, Math.min(42000, track.offsetHeight * 30));
+        const closingAt = fusionMs + rollMs;
+        const animations = [];
+        function cue(node, frames, delay, duration) {
+          const motion = node.animate(frames, {
+            delay,
+            duration,
+            fill: 'both',
+            easing: 'ease-in-out',
           });
-          paused = value;
+          motion.pause();
+          motion.currentTime = 0;
+          animations.push(motion);
+        }
+        if (!reduce) {
+          wheel.querySelectorAll('img').forEach((img, i) => {
+            const angle = (i * 360) / 11;
+            const position =
+              i === 11 ? 'none' : `rotate(${angle}deg) translateY(-275%) rotate(${-angle}deg)`;
+            cue(
+              img,
+              [
+                { opacity: 0, transform: position },
+                { opacity: 1, transform: position, offset: 0.18 },
+                { opacity: 1, transform: position, offset: 0.46 },
+                { opacity: 1, transform: 'scale(.8)', filter: 'brightness(2.8)' },
+              ],
+              i * 85,
+              3200 - i * 85
+            );
+          });
+          cue(
+            $('.fusion-flare'),
+            [
+              { opacity: 0, transform: 'scale(.1)' },
+              { opacity: 1, transform: 'scale(1)', offset: 0.8 },
+              { opacity: 1, transform: 'scale(1.1)' },
+            ],
+            2400,
+            940
+          );
+          cue(wheel, [{ opacity: 1 }, { opacity: 0 }], 3310, 690);
+        } else wheel.hidden = true;
+
+        let paused = false,
+          elapsed = 0,
+          last = performance.now(),
+          paint;
+        function pause() {
+          paused = !paused;
           toggle.textContent = paused ? '繼續' : '暫停';
+        }
+        toggle.onclick = pause;
+        credits.onclick = pause;
+        credits.onkeydown = (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            pause();
+          }
         };
-        toggle.onclick = () => pause(!paused);
         el('readEnding').onclick = () => {
           stopEnding();
-          if (preview)
-            show(
-              '最終記憶 · 重逢',
-              [...endingText, lastWords.join('')].join('\n\n'),
-              () => playEnding(true),
-              '重播終章'
-            );
-          else detail(11, true);
-        };
-        credits.onclick = () => pause(!paused);
-        for (const event of ['wheel', 'touchmove', 'keydown'])
-          credits.addEventListener(event, () => pause(true), { passive: true });
-        if (!reduce)
-          credits.querySelectorAll('img').forEach((img, i) =>
-            img.animate([{ opacity: 0 }, { opacity: 1 }], {
-              duration: 600,
-              delay: i * 145,
-              fill: 'backwards',
-            })
+          if (!preview) return detail(11, true);
+          show('最終記憶 · 重逢', '', null);
+          container.insertAdjacentHTML(
+            'beforeend',
+            `<article class="memory">
+            ${endingText.map((line) => '<p>' + line + '</p>').join('')}${goldWords()}
+            ${btn('ending-preview', '重溫故事　✦', 'action')}</article>`
           );
+        };
+
         function frame(now) {
           if (!modal.open) return;
-          const dt = Math.min(80, now - last);
+          if (!paused) elapsed += Math.min(80, now - last);
           last = now;
-          if (paused) {
-            scroll = credits.scrollTop;
-            endingFrame = requestAnimationFrame(frame);
-            return;
-          }
-          elapsed += dt;
-          if (!paint) {
-            const end = credits.scrollHeight - credits.clientHeight;
-            if (elapsed > 3500) {
-              scroll += dt * Math.max(15, end / 38000);
-              credits.scrollTop = scroll;
-            }
-            if (scroll >= end && elapsed > 3500) {
-              credits.hidden = true;
-              closing.hidden = false;
+          if (elapsed <= fusionMs + 100)
+            for (const motion of animations) motion.currentTime = elapsed;
+          const progress = Math.max(0, Math.min(1, (elapsed - fusionMs) / rollMs));
+          // Use actual wrapped height so the last block stops exactly at the centre.
+          const distance =
+            closing.offsetTop + closing.offsetHeight / 2 + credits.clientHeight / 2;
+          track.style.transform = `translateY(${
+            credits.clientHeight - distance * progress
+          }px)`;
+          if (elapsed >= closingAt) {
+            if (!paint) {
+              controls.classList.add('quiet');
               paint = goldReveal(closing);
             }
-          } else {
-            finalTime += dt;
-            paint(reduce ? 6500 : finalTime);
-            if (finalTime >= 6500 || reduce) {
+            const time = reduce ? 6500 : Math.max(0, elapsed - closingAt - 500);
+            paint(time);
+            if (time >= 6500) {
               if (!preview) {
                 watched = true;
                 try {
                   localStorage.setItem(endingKey, 'yes');
                 } catch {}
               }
+              credits.onclick = null;
+              credits.onkeydown = null;
+              credits.removeAttribute('role');
+              credits.removeAttribute('aria-label');
+              credits.removeAttribute('tabindex');
               toggle.textContent = '重新播放';
               toggle.onclick = () => playEnding(preview);
+              controls.classList.remove('quiet');
               return;
             }
           }
@@ -1978,7 +2049,7 @@
         const width = probe.offsetWidth - probe.clientWidth;
         probe.remove();
         if (width)
-          document.documentElement.style.setProperty('--scroll-size', width * 0.7 + 'px');
+          document.documentElement.style.setProperty('--scroll-size', width * 0.5 + 'px');
         const outside = (event) => {
           const box = modal.getBoundingClientRect();
           return (
@@ -2287,7 +2358,7 @@
               ? '需要持有兩種已開放碎片。'
               : '已選 ' + draft.size + '/2　再點一次可取消';
           target.disabled = draft.size !== fusionSize;
-          target.innerHTML = '<option value="">請指定希望獲得的碎片</option>';
+          target.innerHTML = '<option value="">選擇希望獲得的碎片</option>';
           if (!target.disabled) {
             for (const collected of [false, true]) {
               const group = document.createElement('optgroup');
@@ -2445,7 +2516,6 @@
           spread.inert = false;
           busy = false;
           if (!portrait.matches) render();
-          animateTitles();
         }
       }
       function step(direction) {
@@ -2499,7 +2569,6 @@
           paper.remove();
         }
         busy = false;
-        animateTitles();
       }
       portrait.addEventListener('change', () => {
         setArtwork();
@@ -2515,7 +2584,6 @@
         $('.travel-note').hidden = true;
         cover.hidden = loader.hidden = true;
         book.inert = false;
-        animateTitles();
       }
       // Reuse the browser cache and wait for decoding, not just network completion.
       function preloadIntro(onProgress) {
@@ -2641,7 +2709,6 @@
               840
             ).onfinish = () => node.remove();
           });
-        later(700, () => stagger(cover.querySelector('h1'), 'cover'));
         later(3750, finish);
       }
       el('month').onchange = (e) => {
