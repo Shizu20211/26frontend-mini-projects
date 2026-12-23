@@ -1233,6 +1233,14 @@
       letter-spacing: 0.14em;
       color: #e3b775;
     }
+    .memory p,
+    .credits-track p {
+      text-wrap: balance;
+      line-break: strict;
+    }
+    .credits-track p span {
+      display: block;
+    }
     .memory p {
       text-align: justify;
     }
@@ -1735,6 +1743,33 @@
         '某天，主人再次翻開童話書，兔兔終於迎來期待已久的重逢。',
         '而《永恆童話之書》中，也多了一篇屬於兔兔自己的故事——《未曾被遺忘的兔兔》。',
       ];
+      // 僅片尾按語意分行，閱讀全文沿用原段落。
+      function creditParagraph(text) {
+        const phrases = text.split(/(，|。|——)/);
+        const lines = [];
+        let line = '';
+        for (let i = 0; i < phrases.length; i += 2) {
+          line += phrases[i] + (phrases[i + 1] || '');
+          if (line.length >= 6 || i === phrases.length - 1) {
+            if (line) lines.push('<span>' + line + '</span>');
+            line = '';
+          }
+        }
+        return '<p>' + lines.join('') + '</p>';
+      }
+
+      // 終章時間（毫秒）。每像素耗時越小，字幕越快。
+      const endingConfig = {
+        fusionDuration: 4000,
+        overlap: 550,
+        scrollMin: 27000,
+        scrollMax: 37800,
+        msPerPixel: 27,
+        goldInterval: 1750,
+        goldDuration: 1500,
+        goldShineStart: 4900,
+        goldTotal: 6500,
+      };
       const lastWords = ['故事或許會落幕，', '但曾經的陪伴，', '從未被遺忘。'];
       const endingKey = 'nicee.fairytale.2027.ending';
       let watched = false;
@@ -1850,7 +1885,7 @@
             </div>
             <div class="credits-track">
               <h3>最終記憶 · 重逢</h3>
-              ${endingText.map((line) => '<p>' + line + '</p>').join('')}
+              ${endingText.map(creditParagraph).join('')}
               ${goldWords(true)}
             </div>
           </div>
@@ -1865,9 +1900,14 @@
           closing = $('.closing'),
           toggle = el('pauseEnding'),
           controls = $('.ending .controls');
-        const fusionMs = reduce ? 0 : 4000;
-        const rollMs = Math.max(30000, Math.min(42000, track.offsetHeight * 30));
-        const rollStart = Math.max(0, fusionMs - 550);
+        const { fusionDuration, overlap, scrollMin, scrollMax, msPerPixel, goldTotal } =
+          endingConfig;
+        const fusionMs = reduce ? 0 : fusionDuration;
+        const rollMs = Math.max(
+          scrollMin,
+          Math.min(scrollMax, track.offsetHeight * msPerPixel)
+        );
+        const rollStart = Math.max(0, fusionMs - overlap);
         const revealLead = Math.min(
           4500,
           (credits.clientHeight * 0.24 * rollMs) /
@@ -1886,7 +1926,7 @@
           motion.currentTime = 0;
           animations.push(motion);
         }
-        if (!reduce) {
+        if (fusionMs) {
           wheel.querySelectorAll('img').forEach((img, i) => {
             const angle = (i * 360) / 11;
             const position =
@@ -1948,8 +1988,8 @@
           if (!modal.open) return;
           if (!paused) elapsed += Math.min(80, now - last);
           last = now;
-          if (elapsed <= fusionMs + 100)
-            for (const motion of animations) motion.currentTime = elapsed;
+          if (fusionMs && elapsed <= fusionMs + 100)
+            for (const motion of animations) motion.currentTime = elapsed * (4000 / fusionMs);
           const progress = Math.max(0, Math.min(1, (elapsed - rollStart) / rollMs));
           // Fade in below the fusion flash and keep the quote on the moving track.
           const start = credits.clientHeight * 0.62;
@@ -1961,9 +2001,9 @@
               controls.classList.add('quiet');
               paint = goldReveal(closing);
             }
-            const time = reduce ? 6500 : elapsed - closingAt;
+            const time = reduce ? goldTotal : elapsed - closingAt;
             paint(time);
-            if (time >= 6500 && progress === 1) {
+            if (time >= goldTotal && progress === 1) {
               if (!preview) {
                 watched = true;
                 try {
@@ -1987,6 +2027,7 @@
       }
 
       function goldReveal(root) {
+        const { goldInterval, goldDuration, goldShineStart, goldTotal } = endingConfig;
         const canvas = root.querySelector('canvas'),
           context = canvas.getContext('2d');
         const lines = [...root.querySelectorAll('span')],
@@ -2021,7 +2062,8 @@
                 x,
                 y,
                 start:
-                  row * 1750 + ((x - rects[row].left + bounds.left) / rects[row].width) * 1500,
+                  row * goldInterval +
+                  ((x - rects[row].left + bounds.left) / rects[row].width) * goldDuration,
                 speed: Math.random(),
               });
           }
@@ -2030,12 +2072,16 @@
         context.shadowColor = '#ff8b16';
         return (time) => {
           lines.forEach((line, i) => {
-            const progress = Math.min(1, Math.max(0, (time - i * 1750) / 1500));
+            const progress = Math.min(
+              1,
+              Math.max(0, (time - i * goldInterval) / goldDuration)
+            );
             line.style.clipPath = 'inset(0 ' + 100 * (1 - progress) + '% 0 0)';
-            line.style.backgroundPosition = Math.max(0, (time - 4900) / 16) + '% center';
+            line.style.backgroundPosition =
+              Math.max(0, (time - goldShineStart) / 16) + '% center';
           });
           context.clearRect(0, 0, canvas.width, canvas.height);
-          if (time >= 6500) return;
+          if (time >= goldTotal) return;
           for (const p of points) {
             const t = (time - p.start) / 850;
             if (t < 0 || t > 1) continue;
