@@ -689,28 +689,86 @@
       animation-direction: reverse;
       opacity: 0.55;
     }
+    /* Two inclined rings alternate the bright near arc as they turn. */
     .orbit {
-      animation-duration: 18s;
-      opacity: 0.28;
+      opacity: 0;
+      transition: opacity 0.45s;
+      animation: tiltOrbit 8s linear infinite;
+      transform: rotateZ(var(--angle)) rotateX(52deg);
     }
     .orbit:nth-of-type(2) {
-      animation-duration: 26s;
+      animation-duration: 11s;
       animation-direction: reverse;
+      animation-delay: -2s;
     }
-    .orbit:nth-of-type(3) {
-      animation-duration: 37s;
+    @keyframes tiltOrbit {
+      from {
+        transform: rotateZ(var(--angle)) rotateX(0deg);
+      }
+      to {
+        transform: rotateZ(var(--angle)) rotateX(360deg);
+      }
     }
-    .orbit svg {
-      transform: rotateZ(var(--angle)) rotateX(68deg);
-    }
-    .orbit ellipse {
+    .orbit path {
+      stroke-width: 3;
       stroke: var(--ink);
-      stroke-width: 2.8;
+      animation: arcDepth 8s linear infinite;
     }
-    .orbit .trail {
-      stroke: var(--core);
-      stroke-width: 1.6;
-      stroke-dasharray: 64 17 4 25;
+    .orbit path:nth-child(even) {
+      animation-delay: -4s;
+    }
+    .orbit:nth-of-type(2) path {
+      animation-duration: 11s;
+      animation-direction: reverse;
+      animation-delay: -2s;
+    }
+    .orbit:nth-of-type(2) path:nth-child(even) {
+      animation-delay: -7.5s;
+    }
+    @keyframes arcDepth {
+      0%,
+      50%,
+      100% {
+        opacity: 0.86;
+      }
+      25% {
+        opacity: 1;
+        stroke: var(--core);
+        stroke-width: 4;
+      }
+      75% {
+        opacity: 0.46;
+        stroke-width: 1.5;
+      }
+    }
+    #forge:not([data-count='0']) .orbit:first-of-type,
+    #forge[data-count='2'] :is(.orbit, .star) {
+      opacity: 1;
+    }
+    #forge[data-count='2'] .astrolabe {
+      filter: drop-shadow(0 0 0.22cqw var(--light));
+    }
+    #forge .forge-hit {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 29cqw;
+      border-radius: 50%;
+      pointer-events: auto;
+    }
+    #forge:has(.forge-hit:hover) .astrolabe {
+      filter: drop-shadow(0 0 0.3cqw var(--light));
+    }
+    #forge.casting .forge-hit {
+      display: none;
+    }
+    #forge:not(.casting) .sigil.target {
+      opacity: 0.65;
+      filter: sepia(1) drop-shadow(0 0 4px var(--light));
+    }
+    #forge.sleeping .astrolabe {
+      opacity: 0.48;
+      filter: grayscale(0.8);
     }
     .sigil {
       position: absolute;
@@ -727,14 +785,6 @@
       to {
         transform: translateY(-0.45cqw);
       }
-    }
-    #forge:not([data-count='0']) .orbit:first-of-type,
-    #forge:is([data-count='2'], [data-count='3']) .orbit:nth-of-type(2),
-    #forge[data-count='3'] :is(.orbit, .star) {
-      opacity: 1;
-    }
-    #forge[data-count='3'] .astrolabe {
-      filter: drop-shadow(0 0 0.22cqw var(--light));
     }
     #forge.casting .sigil {
       opacity: 0;
@@ -1096,6 +1146,179 @@
         top: 103%;
       }
     }
+    dialog[open] {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+    }
+    #content {
+      width: 100%;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    #ok,
+    #closeDialog {
+      flex: none;
+    }
+    #closeDialog {
+      z-index: 4;
+    }
+    #content,
+    #panel,
+    .credits {
+      scrollbar-width: thin;
+      scrollbar-color: #8d574a #8d574a80;
+    }
+    @supports selector(::-webkit-scrollbar) {
+      #content,
+      #panel,
+      .credits {
+        scrollbar-color: auto;
+        scrollbar-width: auto;
+      }
+    }
+    :is(#content, #panel, .credits)::-webkit-scrollbar {
+      width: var(--scroll-size, 7px);
+    }
+    :is(#content, #panel, .credits)::-webkit-scrollbar-thumb {
+      background: #8d574a;
+      border-radius: 1em;
+    }
+    :is(#content, #panel, .credits)::-webkit-scrollbar-track {
+      background: rgba(141, 87, 74, 0.5);
+    }
+    #panel {
+      max-height: 78dvh;
+      overflow: auto;
+    }
+    #targetBox {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-top: 1px solid #96704388;
+      padding: 10px 3px;
+      justify-content: center;
+    }
+    #targetBox img {
+      width: 42px;
+    }
+    #targetBox select {
+      max-width: 78%;
+      font: inherit;
+      border: 1px solid #a57c4b;
+      min-height: 44px;
+    }
+    #picker button {
+      margin: 0;
+    }
+    #picker label {
+      display: block;
+    }
+    .memory {
+      border-top: 1px solid #af834c77;
+      padding: 1em 0.5em 0.4em;
+      line-height: 1.95;
+      color: #ffe8c1;
+    }
+    .memory b {
+      display: block;
+      letter-spacing: 0.14em;
+      color: #e3b775;
+    }
+    .memory p {
+      text-align: justify;
+    }
+    .memory footer {
+      position: static;
+      display: block;
+      font-size: 0.8em;
+    }
+    .memory button,
+    .ending button {
+      min-height: 44px;
+      margin: 0;
+      padding: 0.3em 0.65em;
+    }
+    dialog.finale {
+      width: min(94vw, 570px);
+      background-color: #160f11;
+    }
+    dialog.finale #content {
+      overflow: hidden;
+    }
+    .ending {
+      position: relative;
+    }
+    .credits {
+      height: min(57dvh, 520px);
+      overflow: auto;
+      overscroll-behavior: contain;
+      mask-image: linear-gradient(transparent, #000 10% 90%, transparent);
+      padding: 0 7%;
+      line-height: 2;
+      letter-spacing: 0.05em;
+    }
+    .credits p {
+      margin: 1.8em auto;
+      text-align: justify;
+    }
+    .credits h3 {
+      margin-top: 1.6em;
+    }
+    .memory-wheel {
+      position: relative;
+      width: min(48vw, 24dvh, 200px);
+      aspect-ratio: 1;
+      margin: 2em auto;
+      border: 1px solid #bc93566b;
+      border-radius: 50%;
+    }
+    .memory-wheel img {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 18%;
+      translate: -50% -50%;
+      filter: drop-shadow(0 0 5px #f3bd6066);
+    }
+    .memory-wheel img:last-child {
+      width: 43%;
+    }
+    .closing {
+      min-height: min(52dvh, 470px);
+      display: grid;
+      place-content: center;
+      position: relative;
+      color: #efd59f;
+      font-size: clamp(18px, 5vw, 26px);
+      line-height: 2;
+    }
+    .closing span {
+      display: block;
+      background: linear-gradient(115deg, #cd8840, #ffdf86, #fff8da, #e2ae50, #ffecb3);
+      background-size: 200%;
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 4px #fba43a70);
+    }
+    .closing canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .credits + .controls {
+      display: flex;
+      justify-content: center;
+      gap: 1em;
+    }
+    #content .ending .controls button {
+      font-size: 0.9em;
+    }
     @media (prefers-reduced-motion: reduce) {
       * {
         animation: none !important;
@@ -1144,6 +1367,8 @@
           <option>dawn01</option>
         </select></label
       >
+      <button data-do="ending-preview">預覽十二月終章</button>
+      <button data-do="missing">模擬缺少一枚</button>
       <button data-do="replay">重播序幕</button><button data-do="unlock">全部解鎖</button
       ><button data-do="reset">重設試玩</button><button data-do="panel">關閉</button>
     </div>
@@ -1171,10 +1396,10 @@
         panel = el('panel'),
         reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const files =
-        'January-frozen February-rose March-moon-1 April-poker-1 May-candy June-abyss July-feather August-lamp September-WaterLily October-watch November-Mirror-1 December-rabbit'.split(
+        'January-frozen February-rose March-moon-1 April-poker-1 May-candy June-abyss July-feather August-lamp September-WaterLily October-Mirror-1 November-watch December-rabbit'.split(
           ' '
         );
-      const names = '凜冬 薔薇 血月 幻境 蜜糖 深淵 羽翼 神燈 睡蓮 懷錶 魔鏡 愛心兔'.split(' ');
+      const names = '凜冬 薔薇 血月 幻境 蜜糖 深淵 羽翼 神燈 睡蓮 魔鏡 懷錶 初心'.split(' ');
       const tales =
         '冰雪女王 美女與野獸 小紅帽 愛麗絲夢遊仙境 糖果屋 小美人魚 傑克與魔豆 阿拉丁 睡美人 白雪公主 灰姑娘 愛心兔'.split(
           ' '
@@ -1316,6 +1541,7 @@
         if (portrait.matches && page === 2) sideIndex = 1;
         renderSpread();
         updateVisiblePage();
+        if (!intro && !busy) animateTitles();
       }
       function updateVisiblePage() {
         const position = page * 2 + sideIndex;
@@ -1361,7 +1587,7 @@
           '共 ' +
             stock.reduce((a, b) => a + b, 0) +
             ' 枚　·　' +
-            (page === 1 ? '點選查看詳情' : '請選三種不同碎片') +
+            (page === 1 ? '點選查看詳情' : m < 2 ? '三月開放' : '請選兩種不同碎片') +
             '<div class="list">' +
             (wallet || '尚無碎片') +
             '</div>',
@@ -1396,14 +1622,26 @@
                 '碎片熔爐',
                 furnaceArt() +
                   '<p id="fusion-status" role="status">' +
-                  (selected.map(fragmentName).join(' · ') || '等待投入碎片') +
+                  (selected.map(fragmentName).join(' · ') || '輕觸魔法陣，投入碎片') +
                   '　' +
                   selected.length +
-                  '/3</p>',
+                  '/2</p>',
 
                 btn('fuse', '開始熔煉', 'action') + '　' + btn('records', '試玩紀錄')
               );
         spread.innerHTML = left + right;
+        if (page === 2) {
+          spread.querySelectorAll('[data-do^="pick"]').forEach((button) => {
+            const i = Number(button.dataset.do.slice(4));
+            button.disabled =
+              m < 2 || i > m || (!selected.includes(i) && selected.length === fusionSize);
+          });
+          if (m < 2) {
+            el('forge').classList.add('sleeping');
+            el('fusion-status').textContent = '魔法熔爐將於三月甦醒';
+            spread.querySelector('[data-do="fuse"]').textContent = '開放預告';
+          }
+        }
       }
       function show(title, body, accept, label = '確認', src = '') {
         el('content').innerHTML =
@@ -1421,23 +1659,351 @@
           accept?.();
         };
         if (!modal.open) modal.showModal();
+        el('content').scrollTop = 0;
+        stagger(modal.querySelector('h3'), 'dialog' + title);
       }
-      function detail(i) {
-        const locked = i > m && !seen[i];
+      const chaptersOfMemory =
+        '等待 思念 遺忘 空位 願望 沉默 尋覓 怨恨 夢境 真相 時光 重逢'.split(' ');
+      const memories = [
+        '漫長的寒冬中，有個小小的身影守在童話書的角落，等待著某人的歸來。',
+        '薔薇花開了又謝，牠對那個人的思念，卻從未隨著時間消逝。',
+        '熟悉的聲音再也沒有響起，牠開始害怕，自己是不是已經被遺忘了。',
+        '牠不願接受離別，始終為那個人保留著一個座位，相信對方終有一天會回來。',
+        '「我不要糖果，也不要寶藏，我唯一的願望，就是再見主人一次。」',
+        '無數次的等待，換來的卻只有沉默。牠流下眼淚，開始相信自己已被主人拋棄。',
+        '為了尋找主人，牠離開了童話之書，走遍陌生的世界，卻始終找不到熟悉的身影。',
+        '渴望重逢的心逐漸化為怨恨。「如果我的故事沒有幸福的結局，那就讓所有童話一起消失吧！」',
+        '在夢境深處，一隻小兔兔依偎在主人身旁，那是牠最珍貴、也最想回去的時光。',
+        '魔鏡揭開黑暗背後的真相，原來企圖毀滅所有童話的魔王，正是那隻找不到主人的兔兔。',
+        '時光重現了過去。主人並未拋棄兔兔，而是將童話書與珍貴的童年回憶一同收藏。',
+        '十二枚童話碎片的記憶，揭開了魔王兔兔黑化的真相。',
+      ];
+      const endingText = [
+        memories[11],
+        '原來，兔兔為了尋找主人而離開童話書，卻始終找不到主人。誤以為自己遭到拋棄的牠，被孤獨與怨恨吞噬，企圖毀滅所有童話故事。',
+        '最終，勇者擊敗魔王兔兔，讓牠明白主人從未忘記自己，只是長大後將童話書珍藏了起來。',
+        '兔兔放下怨恨，釋放最後一枚初心碎片，十二枚碎片重新聚合，童話世界恢復光明。',
+        '某天，主人再次翻開童話書，兔兔終於迎來期待已久的重逢。',
+        '而《永恆童話之書》中，也多了一篇屬於兔兔自己的故事——《未曾被遺忘的兔兔》。',
+      ];
+      const lastWords = ['「故事或許會落幕，', '但曾經的陪伴，', '從未被遺忘。」'];
+      const endingKey = 'nicee.fairytale.2027.ending';
+      let watched = false;
+      try {
+        watched = localStorage.getItem(endingKey) === 'yes';
+      } catch {}
+      const endingUnlocked = () => m === 11 && seen.every(Boolean);
+      const appeared = new Set();
+      function stagger(node, key) {
+        if (!node || reduce || appeared.has(key)) return;
+        appeared.add(key);
+        const text = [...node.childNodes].find(
+          (n) => n.nodeType === 3 && n.textContent.trim()
+        );
+        if (!text) return;
+        const chars = Array.from(text.textContent.trim(), (char) => {
+          const span = document.createElement('span');
+          span.textContent = char;
+          span.style.display = 'inline-block';
+          return span;
+        });
+        text.replaceWith(...chars);
+        chars.forEach((span, i) =>
+          span.animate(
+            [
+              { opacity: 0, transform: 'translateY(8px)', filter: 'blur(3px)' },
+              { opacity: 1, transform: 'none', filter: 'blur(0)' },
+            ],
+            {
+              duration: 580,
+              delay: i * 42 + ((i * 71) % 103),
+              easing: 'ease-out',
+              fill: 'backwards',
+            }
+          )
+        );
+      }
+      function animateTitles() {
+        stagger(el('home'), 'home');
+        stagger(el('chapter'), 'chapter' + q);
+        spread.querySelectorAll('h2').forEach((h) => {
+          if (h.offsetWidth) stagger(h, 'title' + h.textContent);
+        });
+        const products = spread.querySelector('.right .list');
+        if (products?.offsetWidth && !appeared.has('products') && !reduce) {
+          appeared.add('products');
+          [...products.children].forEach((item, i) =>
+            item.animate([{ opacity: 0 }, { opacity: 1 }], {
+              duration: 420,
+              delay: i * 65,
+              fill: 'backwards',
+            })
+          );
+        }
+      }
+
+      function detail(i, manual = false) {
+        const locked = i > m && !seen[i],
+          final = i === 11 && endingUnlocked();
+        if (final && !manual && !watched && !reduce) return playEnding();
         show(
           pad(i + 1) + ' 月 · ' + (locked ? '尚未開啟' : tales[i]),
           locked
             ? '將於 2027 年 ' + (i + 1) + ' 月開放'
-            : names[i] +
-                '碎片　× ' +
-                stock[i] +
-                '\n' +
-                (seen[i] ? '已收錄於童話碎片圖鑑' : '尚未取得'),
+            : fragmentName(i) + '　× ' + stock[i] + (seen[i] ? '' : '\n這段記憶尚未甦醒'),
           null,
           '',
           locked ? '' : gem(i)
         );
+        if (!seen[i]) return;
+        const paragraphs =
+          i !== 11
+            ? [memories[i]]
+            : final
+            ? [...endingText, lastWords.join('')]
+            : [
+                memories[11],
+                endingText[1].slice(0, -1) + '……',
+                '尚有散落的記憶。集齊十二枚碎片，揭開最終篇章。',
+              ];
+        el('content').insertAdjacentHTML(
+          'beforeend',
+          `
+          <article class="memory"><b>記憶殘章 · ${pad(i + 1)}　${chaptersOfMemory[i]}</b>
+          ${paragraphs.map((line) => '<p>' + line + '</p>').join('')}
+          <footer>收藏進度　${seen.filter(Boolean).length} / 12</footer>
+          ${final ? btn('ending', '重溫故事　✦', 'action') : ''}</article>`
+        );
+        if (!reduce && !appeared.has('story' + i)) {
+          appeared.add('story' + i);
+          modal.querySelectorAll('.memory p').forEach((line, j) =>
+            line.animate(
+              [
+                { opacity: 0, transform: 'translateY(8px)' },
+                { opacity: 1, transform: 'none' },
+              ],
+              { duration: 800, delay: 200 + j * 180, fill: 'backwards' }
+            )
+          );
+        }
       }
+
+      // A single clock keeps pause, manual scrolling and the gilded finale in sync.
+      let endingFrame = 0;
+      function stopEnding() {
+        cancelAnimationFrame(endingFrame);
+        modal.classList.remove('finale');
+      }
+      modal.addEventListener('close', () => {
+        if (!modal.open) stopEnding();
+      });
+      function playEnding(preview = false) {
+        if (!preview && !endingUnlocked()) return;
+        stopEnding();
+        panel.hidden = true;
+        modal.classList.add('finale');
+        el('ok').hidden = true;
+        el('content').innerHTML = `<div class="ending">
+          <div class="credits" tabindex="0" aria-label="最終記憶">
+            <h3>最終記憶 · 重逢</h3>
+            <div class="memory-wheel">${files
+              .map((_, i) => {
+                const angle = (i * 360) / 11;
+                return `<img alt="" src="${gem(i)}" style="transform:${
+                  i === 11
+                    ? 'none'
+                    : `rotate(${angle}deg) translateY(-275%) rotate(${-angle}deg)`
+                }">`;
+              })
+              .join('')}</div>
+            ${endingText.map((line) => '<p>' + line + '</p>').join('')}
+            <div style="height:9em"></div>
+          </div>
+          <div class="closing" hidden>${lastWords
+            .map((line) => '<span>' + line + '</span>')
+            .join('')}<canvas aria-hidden="true"></canvas></div>
+          <div class="controls"><button id="pauseEnding">暫停</button><button id="readEnding">閱讀全文</button></div></div>`;
+        if (!modal.open) modal.showModal();
+        el('content').scrollTop = 0;
+        const credits = $('.credits'),
+          closing = $('.closing'),
+          toggle = el('pauseEnding');
+        let paused = false,
+          last = performance.now(),
+          elapsed = 0,
+          scroll = 0,
+          finalTime = 0,
+          paint;
+        const pause = (value) => {
+          credits.getAnimations({ subtree: true }).forEach((animation) => {
+            if (animation.playState !== 'finished')
+              value ? animation.pause() : animation.play();
+          });
+          paused = value;
+          toggle.textContent = paused ? '繼續' : '暫停';
+        };
+        toggle.onclick = () => pause(!paused);
+        el('readEnding').onclick = () => {
+          stopEnding();
+          if (preview)
+            show(
+              '最終記憶 · 重逢',
+              [...endingText, lastWords.join('')].join('\n\n'),
+              () => playEnding(true),
+              '重播終章'
+            );
+          else detail(11, true);
+        };
+        credits.onclick = () => pause(!paused);
+        for (const event of ['wheel', 'touchmove', 'keydown'])
+          credits.addEventListener(event, () => pause(true), { passive: true });
+        if (!reduce)
+          credits.querySelectorAll('img').forEach((img, i) =>
+            img.animate([{ opacity: 0 }, { opacity: 1 }], {
+              duration: 600,
+              delay: i * 145,
+              fill: 'backwards',
+            })
+          );
+        function frame(now) {
+          if (!modal.open) return;
+          const dt = Math.min(80, now - last);
+          last = now;
+          if (paused) {
+            scroll = credits.scrollTop;
+            endingFrame = requestAnimationFrame(frame);
+            return;
+          }
+          elapsed += dt;
+          if (!paint) {
+            const end = credits.scrollHeight - credits.clientHeight;
+            if (elapsed > 3500) {
+              scroll += dt * Math.max(15, end / 38000);
+              credits.scrollTop = scroll;
+            }
+            if (scroll >= end && elapsed > 3500) {
+              credits.hidden = true;
+              closing.hidden = false;
+              paint = goldReveal(closing);
+            }
+          } else {
+            finalTime += dt;
+            paint(reduce ? 6500 : finalTime);
+            if (finalTime >= 6500 || reduce) {
+              if (!preview) {
+                watched = true;
+                try {
+                  localStorage.setItem(endingKey, 'yes');
+                } catch {}
+              }
+              toggle.textContent = '重新播放';
+              toggle.onclick = () => playEnding(preview);
+              return;
+            }
+          }
+          endingFrame = requestAnimationFrame(frame);
+        }
+        endingFrame = requestAnimationFrame(frame);
+      }
+
+      function goldReveal(root) {
+        const canvas = root.querySelector('canvas'),
+          context = canvas.getContext('2d');
+        const lines = [...root.querySelectorAll('span')],
+          points = [];
+        const bounds = root.getBoundingClientRect();
+        const rects = lines.map((line) => line.getBoundingClientRect());
+        canvas.width = root.clientWidth;
+        canvas.height = root.clientHeight;
+        // Sample the glyphs to emit embers from strokes only.
+        lines.forEach((line, i) => {
+          const rect = rects[i],
+            style = getComputedStyle(line);
+          context.font = style.fontSize + ' ' + style.fontFamily;
+          context.textAlign = 'center';
+          context.textBaseline = 'middle';
+          context.fillText(
+            line.textContent,
+            rect.left - bounds.left + rect.width / 2,
+            rect.top - bounds.top + rect.height / 2
+          );
+          line.style.clipPath = 'inset(0 100% 0 0)';
+        });
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let y = 0; y < canvas.height; y += 2)
+          for (let x = 0; x < canvas.width; x += 2) {
+            if (pixels[4 * (y * canvas.width + x) + 3] < 90) continue;
+            const row = rects.findIndex((r) => {
+              return y >= r.top - bounds.top && y < r.bottom - bounds.top;
+            });
+            if (row >= 0)
+              points.push({
+                x,
+                y,
+                start:
+                  row * 1750 + ((x - rects[row].left + bounds.left) / rects[row].width) * 1500,
+                speed: Math.random(),
+              });
+          }
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.shadowBlur = 6;
+        context.shadowColor = '#ff8b16';
+        return (time) => {
+          lines.forEach((line, i) => {
+            const progress = Math.min(1, Math.max(0, (time - i * 1750) / 1500));
+            line.style.clipPath = 'inset(0 ' + 100 * (1 - progress) + '% 0 0)';
+            line.style.backgroundPosition = Math.max(0, (time - 4900) / 16) + '% center';
+          });
+          context.clearRect(0, 0, canvas.width, canvas.height);
+          if (time >= 6500) return;
+          for (const p of points) {
+            const t = (time - p.start) / 850;
+            if (t < 0 || t > 1) continue;
+            context.fillStyle = 'rgba(255,207,106,' + (1 - t) + ')';
+            context.fillRect(
+              p.x + t * (p.speed - 0.5) * 18,
+              p.y - t * (8 + 30 * p.speed),
+              1.5,
+              1.5
+            );
+          }
+        };
+      }
+
+      function configureDialogs() {
+        const probe = document.createElement('div');
+        probe.style.cssText =
+          'position:absolute;visibility:hidden;width:100px;height:100px;overflow:scroll';
+        document.body.append(probe);
+        const width = probe.offsetWidth - probe.clientWidth;
+        probe.remove();
+        if (width)
+          document.documentElement.style.setProperty('--scroll-size', width * 0.7 + 'px');
+        const outside = (event) => {
+          const box = modal.getBoundingClientRect();
+          return (
+            event.target === modal &&
+            (event.clientX < box.left ||
+              event.clientX > box.right ||
+              event.clientY < box.top ||
+              event.clientY > box.bottom)
+          );
+        };
+        let start;
+        modal.addEventListener('pointerdown', (event) => {
+          start = outside(event) ? event : null;
+        });
+        modal.addEventListener('pointerup', (event) => {
+          if (
+            start &&
+            outside(event) &&
+            Math.hypot(start.clientX - event.clientX, start.clientY - event.clientY) < 8
+          )
+            modal.close();
+          start = null;
+        });
+      }
+      configureDialogs();
       function buy(i) {
         const [title, cost] = rewards()[i],
           any = typeof cost === 'number';
@@ -1460,19 +2026,6 @@
           '確認兌換'
         );
       }
-      function fuse() {
-        if (selected.length !== 3)
-          return show('碎片不足', '請先於「選擇碎片」頁選擇三種不同碎片。');
-        show(
-          '熔煉確認',
-          '消耗 ' +
-            selected.map(fragmentName).join('、') +
-            ' 各一枚\n試玩隨機獲得一枚已開放碎片。',
-          () => completeFusion(selected),
-          '確認熔煉'
-        );
-      }
-
       function furnaceArt() {
         const marks = Array.from(
           { length: 12 },
@@ -1487,10 +2040,8 @@
           const angle = (i * 5 * Math.PI) / 6;
           return [150 + 103 * Math.cos(angle), 150 + 103 * Math.sin(angle)].join(',');
         }).join(' ');
-        return `<div id="forge" data-season="${q}" data-count="${
-          selected.length
-        }" aria-hidden="true">
-          <div class="astrolabe">
+        return `<div id="forge" data-season="${q}" data-count="${selected.length}">
+          <div class="astrolabe" aria-hidden="true">
             <svg viewBox="0 0 300 300">
               <g class="dial">
                 <circle cx="150" cy="150" r="142" stroke-dasharray="41 6 5 4" stroke-width="2"/>
@@ -1506,18 +2057,18 @@
               <circle cx="150" cy="150" r="63" class="lit"/>
               <circle cx="150" cy="150" r="57" stroke-dasharray="12 4 2 4"/>
             </svg>
-            ${[0, 60, 120]
+            ${[35, -35]
               .map(
                 (angle) => `<div class="orbit" style="--angle:${angle}deg">
               <svg viewBox="0 0 300 300">
-                <ellipse cx="150" cy="150" rx="148" ry="135"/>
-                <ellipse class="trail" cx="150" cy="150" rx="148" ry="135"/>
-              </svg>
-            </div>`
+                <path d="M 5 150 A 145 145 0 0 0 295 150"/>
+                <path d="M 5 150 A 145 145 0 0 1 295 150"/>
+              </svg></div>`
               )
               .join('')}
             <img class="sigil" src="${emblem(m)}" alt="">
           </div>
+          <button data-do="fuse" class="forge-hit" aria-label="開啟我的碎片"></button>
         </div>`;
       }
 
@@ -1538,7 +2089,7 @@
       async function mergeFragments(forge, ids, reward) {
         const inputs = ids.map((id) => effectNode(forge, 'ingredient', gem(id)));
         const movement = inputs.map((input, index) => {
-          const angle = (index * 2 * Math.PI) / 3 - Math.PI / 2;
+          const angle = index * Math.PI;
           const start = `translate(${10 * Math.cos(angle)}cqw,${10 * Math.sin(angle)}cqw)`;
           return input.animate(
             [
@@ -1580,10 +2131,16 @@
         light.remove();
       }
 
-      async function completeFusion(ids) {
+      async function completeFusion(ids, result) {
         if (busy || pendingReward !== null) return;
-        if (new Set(ids).size !== 3 || ids.some((i) => !stock[i]))
-          return show('碎片不足', '請重新選擇三種不同碎片。');
+        if (
+          m < 2 ||
+          ids.length !== fusionSize ||
+          new Set(ids).size !== fusionSize ||
+          ids.some((i) => i > m || !stock[i]) ||
+          !validOutput(result, ids)
+        )
+          return show('碎片不足', '請重新選擇兩種不同碎片及產出。');
         busy = true;
         panel.hidden = true;
         document.body.classList.add('fusing');
@@ -1593,7 +2150,7 @@
         const forge = el('forge'),
           status = el('fusion-status'),
           actions = forge.parentElement.querySelector('.bottom');
-        const result = Math.floor(Math.random() * (m + 1));
+
         const fresh = !seen[result];
         pendingReward = result;
         // Settle exactly once. Collecting only finishes the presentation.
@@ -1605,7 +2162,7 @@
         actions.replaceChildren();
         status.textContent = '魔力凝聚中……';
         forge.classList.add('casting');
-        forge.dataset.count = 3;
+        forge.dataset.count = fusionSize;
         const reward = effectNode(forge, 'reward-gem', gem(result));
         reward.hidden = true;
         if (!reduce) await mergeFragments(forge, ids, reward);
@@ -1669,65 +2226,108 @@
           );
       }
 
+      const fusionSize = 2;
+      function validOutput(id, inputs) {
+        return Number.isInteger(id) && id >= 0 && id <= m && !inputs.includes(id);
+      }
       function openPicker() {
-        const owned = stock.map((count, i) => i).filter((i) => stock[i] > 0);
-        // Draft choices are discarded on close. Only confirmation consumes stock.
+        if (m < 2)
+          return show(
+            '魔法熔爐尚未甦醒',
+            '第三枚童話碎片降臨時，熔爐將再次燃起。\n2027 年 3 月開放'
+          );
+        const owned = stock.map((_, i) => i).filter((i) => stock[i] && i <= m);
         const draft = new Set(selected);
-        show(
-          '我的碎片',
-          '選擇三種不同碎片，各消耗一枚。\n隨機獲得一枚已開放碎片。',
-          () => completeFusion([...draft]),
-          '確認熔煉'
-        );
+        const furnace = el('forge');
+        show('我的碎片', '投入兩種不同碎片，各消耗一枚。', null);
         el('content').insertAdjacentHTML(
           'beforeend',
           `
-          <div id="picker">
-            ${
-              owned
-                .map(
-                  (i) => `<button data-choice="${i}">
-              <img src="${gem(i)}" alt="">${fragmentName(i)}<br>
-              <span></span>
-            </button>`
-                )
-                .join('') || '尚無碎片'
-            }
-          </div>
-          <p id="pickerInfo" aria-live="polite"></p>`
+          <div id="picker">${
+            owned
+              .map(
+                (i) => `<button data-choice="${i}">
+            <img src="${gem(i)}" alt="">${fragmentName(i)}<br><span></span>
+          </button>`
+              )
+              .join('') || '尚無碎片'
+          }</div>
+          <p id="pickerInfo" aria-live="polite"></p>
+          <label id="targetBox"><img alt="" hidden><select aria-label="指定熔煉結果" id="target"></select></label>`
         );
-        const furnace = el('forge');
-        modal.addEventListener(
-          'close',
-          () => {
-            if (!busy) furnace.dataset.count = selected.length;
-          },
-          { once: true }
-        );
+        const target = el('target'),
+          preview = $('#targetBox img'),
+          ok = el('ok');
+        ok.hidden = false;
+        const getTarget = () => (target.value === '' ? null : Number(target.value));
+        function setPreview(id) {
+          const icon = furnace.querySelector('.sigil');
+          icon.classList.toggle('target', id !== null);
+          icon.src = id === null ? emblem(m) : 'img/web/mask/' + files[id] + '.webp';
+          preview.hidden = id === null;
+          if (id !== null) preview.src = gem(id);
+        }
+        function updateTarget() {
+          const id = getTarget();
+          setPreview(id);
+          ok.disabled = draft.size !== fusionSize || !validOutput(id, [...draft]);
+          ok.textContent = ok.disabled ? '確認熔煉' : '煉成 ' + fragmentName(id);
+        }
         function refresh() {
           furnace.dataset.count = draft.size;
           for (const button of el('picker').children) {
             const i = Number(button.dataset.choice);
             const chosen = draft.has(i);
             button.setAttribute('aria-pressed', String(chosen));
-            button.disabled = !chosen && draft.size === 3;
+            button.disabled = !chosen && draft.size === fusionSize;
             button.querySelector('span').textContent = (chosen ? '✓ ' : '') + '×' + stock[i];
           }
           el('pickerInfo').textContent =
-            owned.length < 3
-              ? '目前持有 ' + owned.length + ' 種，還差 ' + (3 - owned.length) + ' 種。'
-              : '已選 ' + draft.size + ' / 3　再點一次可取消';
-          el('ok').disabled = draft.size !== 3;
-          el('ok').textContent = '確認熔煉（' + draft.size + '/3）';
+            owned.length < fusionSize
+              ? '需要持有兩種已開放碎片。'
+              : '已選 ' + draft.size + '/2　再點一次可取消';
+          target.disabled = draft.size !== fusionSize;
+          target.innerHTML = '<option value="">請指定希望獲得的碎片</option>';
+          if (!target.disabled) {
+            for (const collected of [false, true]) {
+              const group = document.createElement('optgroup');
+              group.label = collected ? '已收藏' : '尚未收藏';
+              files.forEach((_, i) => {
+                if (seen[i] === collected && validOutput(i, [...draft]))
+                  group.append(new Option(fragmentName(i), i));
+              });
+              if (group.children.length) target.append(group);
+            }
+          }
+          updateTarget();
         }
+        target.onchange = updateTarget;
         el('picker').onclick = (event) => {
-          const button = event.target.closest('[data-choice]');
-          if (!button) return;
-          const i = Number(button.dataset.choice);
+          const item = event.target.closest('[data-choice]');
+          if (!item) return;
+          const i = Number(item.dataset.choice);
           if (draft.has(i)) draft.delete(i);
-          else if (draft.size < 3) draft.add(i);
+          else if (draft.size < fusionSize) draft.add(i);
           refresh();
+          if (!target.disabled) target.scrollIntoView({ block: 'nearest' });
         };
+        ok.onclick = () => {
+          const inputs = [...draft],
+            output = getTarget();
+          if (inputs.length !== fusionSize || !validOutput(output, inputs)) return;
+          modal.close();
+          completeFusion(inputs, output);
+        };
+        modal.addEventListener(
+          'close',
+          () => {
+            if (!busy && furnace.isConnected) {
+              furnace.dataset.count = selected.length;
+              setPreview(null);
+            }
+          },
+          { once: true }
+        );
         refresh();
       }
       function leaf(front, back, next = true) {
@@ -1845,6 +2445,7 @@
           spread.inert = false;
           busy = false;
           if (!portrait.matches) render();
+          animateTitles();
         }
       }
       function step(direction) {
@@ -1898,6 +2499,7 @@
           paper.remove();
         }
         busy = false;
+        animateTitles();
       }
       portrait.addEventListener('change', () => {
         setArtwork();
@@ -1913,6 +2515,7 @@
         $('.travel-note').hidden = true;
         cover.hidden = loader.hidden = true;
         book.inert = false;
+        animateTitles();
       }
       // Reuse the browser cache and wait for decoding, not just network completion.
       function preloadIntro(onProgress) {
@@ -2038,6 +2641,7 @@
               840
             ).onfinish = () => node.remove();
           });
+        later(700, () => stagger(cover.querySelector('h1'), 'cover'));
         later(3750, finish);
       }
       el('month').onchange = (e) => {
@@ -2054,6 +2658,7 @@
       document.addEventListener('click', (e) => {
         const a = e.target.closest('[data-do]')?.dataset.do;
         if (a === 'collect') return collectReward();
+        if (a !== 'panel' && !panel.contains(e.target)) panel.hidden = true;
         if (!a || busy) return;
         if (intro) return;
         const i = Number(a.match(/\d+/)?.[0]);
@@ -2063,8 +2668,8 @@
         if (a.startsWith('pick')) {
           if (page === 1) return detail(i);
           if (selected.includes(i)) selected = selected.filter((x) => x !== i);
-          else if (selected.length < 3) selected.push(i);
-          else return show('已選滿三枚', '點擊已選取的碎片即可取消。');
+          else if (selected.length < fusionSize) selected.push(i);
+          else return show('已選滿兩枚', '點擊已選取的碎片即可取消。');
           return render();
         }
         switch (a) {
@@ -2085,11 +2690,22 @@
           case 'rules':
             show(
               '活動規則 · 試玩',
-              '每月開啟一個國度，未開放的碎片以剪影呈現。\n收藏印記會在消耗碎片後保留。\n商城依當季提供獎品，任意碎片按月份順序扣除。熔煉需三種不同碎片。\n\n本機模擬，切換月份或重新整理會重設庫存。\n右下角可切換月份及重播序幕。'
+              '每月開啟一個國度，未開放的碎片以剪影呈現。\n收藏印記會在消耗碎片後保留。\n商城依當季提供獎品，任意碎片按月份順序扣除。三月起可投入兩種不同碎片各一枚，指定獲得另一種已開放的碎片，必定成功。集齊十二種後，點擊初心碎片觀看終章。\n\n本機模擬，切換月份或重新整理會重設庫存。\n右下角可切換月份及重播序幕。'
             );
             break;
           case 'panel':
             panel.hidden = !panel.hidden;
+            break;
+          case 'ending':
+            return playEnding();
+          case 'ending-preview':
+            return playEnding(true);
+          case 'missing':
+            panel.hidden = true;
+            reset();
+            stock[0] = 0;
+            seen[0] = false;
+            render();
             break;
           case 'replay':
             play();
@@ -2100,8 +2716,7 @@
             panel.hidden = true;
             break;
           case 'fuse':
-            if (portrait.matches) openPicker();
-            else fuse();
+            openPicker();
             break;
           case 'records':
             show('試玩紀錄', historyList.slice(0, 12).join('\n') || '尚無紀錄');
