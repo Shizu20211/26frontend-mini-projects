@@ -4,7 +4,21 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <link rel="preload" as="image" href="img/web/book-paper.webp" fetchpriority="high" />
   <title>勇者傳說・失落的童話 ｜ NICEE 2027</title>
+  <script>
+    if (new URLSearchParams(location.search).get('font') !== 'system') {
+      document.documentElement.classList.add('use-noto');
+    }
+  </script>
   <style>
+    @font-face {
+      font-family: 'Fairy Serif';
+      src: url('fonts/fairy-serif.woff2') format('woff2');
+      font-weight: 200 900;
+      font-display: swap;
+    }
+    .use-noto body {
+      font-family: Georgia, 'Fairy Serif', 'Songti TC', 'Noto Serif TC', serif;
+    }
     * {
       box-sizing: border-box;
     }
@@ -2646,19 +2660,25 @@
           'img/frame4.svg',
           ...files.slice(0, portrait.matches ? 6 : 12).map((_, i) => atlasImage(i)),
         ];
+        const tasks = urls.map(async (url) => {
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+        });
+        if (document.documentElement.classList.contains('use-noto')) {
+          tasks.push(document.fonts.load('400 16px "Fairy Serif"', '童話'));
+        }
         let completed = 0;
         return Promise.all(
-          urls.map(async (url) => {
-            const image = new Image();
-            image.src = url;
+          tasks.map(async (task, index) => {
             try {
-              await image.decode();
+              await task;
               return true;
             } catch {
-              console.warn('無法解碼圖片', url);
+              console.warn('無法載入素材', urls[index] || 'Fairy Serif');
               return false;
             } finally {
-              onProgress(++completed, urls.length);
+              onProgress(++completed, tasks.length);
             }
           })
         );
