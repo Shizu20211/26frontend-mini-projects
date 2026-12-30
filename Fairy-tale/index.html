@@ -633,8 +633,8 @@
       color: #75421f;
       line-height: 1.4;
     }
-    .shop-note + .list {
-      margin-top: 0.5cqw;
+    .right .list {
+      margin: 0.5cqw auto 1cqw;
     }
     .list img.cost-icon,
     #content img.cost-icon {
@@ -1168,10 +1168,17 @@
       /* Reserve a separate footer row even when reward names wrap. */
       .right .list {
         position: absolute;
-        inset: calc(15cqw + max(16px, 2cqw)) 3.5cqw max(11cqw, 55px);
+        inset: 15cqw 3.5cqw calc(max(11cqw, 55px) + max(16px, 2cqw));
         margin: 0;
         grid-template-rows: repeat(3, minmax(0, 1fr));
         gap: 0.65cqw;
+      }
+      .shop-note {
+        position: absolute;
+        bottom: max(11cqw, 55px);
+        left: 0;
+        right: 0;
+        line-height: 1.2;
       }
       .right .list button {
         min-height: 0;
@@ -1704,7 +1711,7 @@
                 'right',
                 `Chapter&nbsp; ${roman[q]}&nbsp; ${shopMonths[q]}`,
                 '碎片商城',
-                '<p class="shop-note">商城每三個月更新一次</p><div class="list">' +
+                '<div class="list">' +
                   rewards()
                     .map(([name, cost], i) =>
                       btn(
@@ -1719,8 +1726,7 @@
                       )
                     )
                     .join('') +
-                  '</div>',
-
+                  '</div><p class="shop-note">商城每三個月更新一次</p>',
                 portrait.matches ? '' : btn('page2', '碎片熔爐　→', 'action')
               )
             : sheet(
