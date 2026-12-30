@@ -628,8 +628,46 @@
       height: 4.75cqw;
       filter: drop-shadow(0 1px 2px #663b1e66);
     }
+    .shop-note {
+      font-size: clamp(11px, 1.28cqw, 16px);
+      color: #75421f;
+      line-height: 1.4;
+    }
+    .shop-note + .list {
+      margin-top: 0.5cqw;
+    }
+    .list img.cost-icon,
+    #content img.cost-icon {
+      display: inline-block;
+      width: 1.25em;
+      height: 1.25em;
+      object-fit: contain;
+      margin: 0 0.12em;
+      vertical-align: -0.28em;
+    }
+    .list .cost-item .cost-name,
+    .list span.cost-item,
+    .cost-item {
+      display: inline;
+      font-size: inherit;
+      white-space: nowrap;
+    }
+    @media (max-aspect-ratio: 1/1) and (max-width: 370px),
+      (max-aspect-ratio: 1/1) and (max-height: 630px) {
+      .list .multi-cost .cost-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .list .multi-cost .cost-icon {
+        width: 1.7em;
+        height: 1.7em;
+      }
+    }
     .list .chosen::after {
-      content: '✓';
+      content: attr(data-count);
       position: absolute;
       right: 5%;
       top: 3%;
@@ -1130,7 +1168,7 @@
       /* Reserve a separate footer row even when reward names wrap. */
       .right .list {
         position: absolute;
-        inset: 15cqw 3.5cqw max(11cqw, 55px);
+        inset: calc(15cqw + max(16px, 2cqw)) 3.5cqw max(11cqw, 55px);
         margin: 0;
         grid-template-rows: repeat(3, minmax(0, 1fr));
         gap: 0.65cqw;
@@ -1430,8 +1468,8 @@
     <div id="panel" hidden>
       <label
         >模擬月份
-        <select id="month"></select></label
-      >
+        <select id="month"></select
+      ></label>
       <button data-do="ending-preview">預覽十二月終章</button>
       <button data-do="missing">模擬缺少一枚</button>
       <button data-do="replay">重播序幕</button><button data-do="unlock">全部解鎖</button
@@ -1653,7 +1691,7 @@
           '共 ' +
             stock.reduce((a, b) => a + b, 0) +
             ' 枚　·　' +
-            (page === 1 ? '點選查看詳情' : m < 2 ? '三月開放' : '請選兩種不同碎片') +
+            (page === 1 ? '點選查看詳情' : m < 2 ? '三月開放' : '任選兩枚，可同種') +
             '<div class="list">' +
             (wallet || '尚無碎片') +
             '</div>',
@@ -1663,17 +1701,19 @@
           page === 1
             ? sheet(
                 'right',
-                'CHAPTER ' + roman[q] + ' · ' + (q * 3 + 1) + ' – ' + (q * 3 + 3) + ' 月',
+                `目前為【第${'一二三四'[q]}期 ${q * 3 + 1}–${q * 3 + 3}月】`,
                 '碎片商城',
-                '<div class="list">' +
+                '<p class="shop-note">商城每三個月更新一次</p><div class="list">' +
                   rewards()
                     .map(([name, cost], i) =>
                       btn(
                         'buy' + i,
-                        `<strong>${name}</strong><span>` +
+                        `<strong>${name}</strong><span class="${
+                          cost.length > 1 ? 'multi-cost' : ''
+                        }">` +
                           (typeof cost === 'number'
                             ? '任意碎片 ×' + cost
-                            : cost.map(fragmentName).join('＋')) +
+                            : cost.map(costItem).join('＋')) +
                           '</span><span>兌換 ›</span>'
                       )
                     )
@@ -1699,6 +1739,8 @@
         if (page === 2) {
           spread.querySelectorAll('[data-do^="pick"]').forEach((button) => {
             const i = Number(button.dataset.do.slice(4));
+            const count = selected.filter((id) => id === i).length;
+            button.dataset.count = '✓' + count;
             button.disabled =
               m < 2 || i > m || (!selected.includes(i) && selected.length === fusionSize);
           });
@@ -2139,6 +2181,11 @@
         });
       }
       configureDialogs();
+      function costItem(i) {
+        return `<span class="cost-item"><span class="cost-name">${fragmentName(
+          i
+        )}</span><img class="cost-icon" src="${atlasImage(i)}" alt=""></span>`;
+      }
       function buy(i) {
         const [title, cost] = rewards()[i],
           any = typeof cost === 'number';
@@ -2148,7 +2195,7 @@
         show(
           '兌換確認',
           '將消耗 ' +
-            ids.map(fragmentName).join('、') +
+            ids.map(costItem).join('、') +
             '\n兌換「' +
             title +
             '」\n僅供試玩，不會實際發獎。',
@@ -2271,11 +2318,16 @@
         if (
           m < 2 ||
           ids.length !== fusionSize ||
-          new Set(ids).size !== fusionSize ||
-          ids.some((i) => i > m || !stock[i]) ||
+          ids.some(
+            (i) =>
+              !Number.isInteger(i) ||
+              i < 0 ||
+              i > m ||
+              ids.filter((id) => id === i).length > stock[i]
+          ) ||
           !validOutput(result, ids)
         )
-          return show('碎片不足', '請重新選擇兩種不同碎片及產出。');
+          return show('碎片不足', '請確認持有數量，重新選擇兩枚碎片及產出。');
         busy = true;
         panel.hidden = true;
         document.body.classList.add('fusing');
@@ -2362,6 +2414,14 @@
       }
 
       const fusionSize = 2;
+      // 點選累加至庫存或兩枚上限，再點同一種即可取消該種。
+      function toggleIngredient(inputs, id) {
+        const count = inputs.filter((i) => i === id).length;
+        if (inputs.length < fusionSize && count < stock[id]) inputs.push(id);
+        else if (count) {
+          for (let n = 0; n < count; n++) inputs.splice(inputs.indexOf(id), 1);
+        }
+      }
       function validOutput(id, inputs) {
         return Number.isInteger(id) && id >= 0 && id <= m && !inputs.includes(id);
       }
@@ -2372,9 +2432,13 @@
             '第三枚童話碎片降臨時，熔爐將再次燃起。\n2027 年 3 月開放'
           );
         const owned = stock.map((_, i) => i).filter((i) => stock[i] && i <= m);
-        const draft = new Set(selected);
+        const draft = [...selected];
         const furnace = el('forge');
-        show('我的碎片', '投入兩種不同碎片，各消耗一枚。', null);
+        show(
+          '我的碎片',
+          `任選兩枚碎片，可同種或不同種。\n可指定 1–${m + 1} 月的碎片，投入的種類除外。`,
+          null
+        );
         el('content').insertAdjacentHTML(
           'beforeend',
           `
@@ -2405,30 +2469,34 @@
         function updateTarget() {
           const id = getTarget();
           setPreview(id);
-          ok.disabled = draft.size !== fusionSize || !validOutput(id, [...draft]);
+          ok.disabled = draft.length !== fusionSize || !validOutput(id, draft);
           ok.textContent = ok.disabled ? '確認熔煉' : '煉成 ' + fragmentName(id);
         }
         function refresh() {
-          furnace.dataset.count = draft.size;
+          furnace.dataset.count = draft.length;
           for (const button of el('picker').children) {
             const i = Number(button.dataset.choice);
-            const chosen = draft.has(i);
+            const count = draft.filter((id) => id === i).length;
+            const chosen = count > 0;
             button.setAttribute('aria-pressed', String(chosen));
-            button.disabled = !chosen && draft.size === fusionSize;
-            button.querySelector('span').textContent = (chosen ? '✓ ' : '') + '×' + stock[i];
+            button.disabled = !chosen && draft.length === fusionSize;
+            button.querySelector('span').textContent = chosen
+              ? `已選 ${count} / ${stock[i]}`
+              : '×' + stock[i];
           }
           el('pickerInfo').textContent =
-            owned.length < fusionSize
-              ? '需要持有兩種已開放碎片。'
-              : '已選 ' + draft.size + '/2　再點一次可取消';
-          target.disabled = draft.size !== fusionSize;
+            owned.reduce((sum, i) => sum + stock[i], 0) < fusionSize
+              ? '需持有至少兩枚已開放的碎片。'
+              : `已選 ${draft.length}/2　` +
+                (draft.length === 2 ? '點已選種類可取消' : '同種可連點兩次');
+          target.disabled = draft.length !== fusionSize;
           target.innerHTML = '<option value="">選擇希望獲得的碎片</option>';
           if (!target.disabled) {
             for (const collected of [false, true]) {
               const group = document.createElement('optgroup');
               group.label = collected ? '已收藏' : '尚未收藏';
               files.forEach((_, i) => {
-                if (seen[i] === collected && validOutput(i, [...draft]))
+                if (seen[i] === collected && validOutput(i, draft))
                   group.append(new Option(fragmentName(i), i));
               });
               if (group.children.length) target.append(group);
@@ -2441,8 +2509,7 @@
           const item = event.target.closest('[data-choice]');
           if (!item) return;
           const i = Number(item.dataset.choice);
-          if (draft.has(i)) draft.delete(i);
-          else if (draft.size < fusionSize) draft.add(i);
+          toggleIngredient(draft, i);
           refresh();
           if (!target.disabled) target.scrollIntoView({ block: 'nearest' });
         };
@@ -2803,9 +2870,7 @@
         if (a.startsWith('buy')) return buy(i);
         if (a.startsWith('pick')) {
           if (page === 1) return detail(i);
-          if (selected.includes(i)) selected = selected.filter((x) => x !== i);
-          else if (selected.length < fusionSize) selected.push(i);
-          else return show('已選滿兩枚', '點擊已選取的碎片即可取消。');
+          toggleIngredient(selected, i);
           return render();
         }
         switch (a) {
@@ -2826,7 +2891,7 @@
           case 'rules':
             show(
               '活動規則 · 試玩',
-              '每月開啟一個國度，未開放的碎片以剪影呈現。\n收藏印記會在消耗碎片後保留。\n商城依當季提供獎品，任意碎片按月份順序扣除。三月起可投入兩種不同碎片各一枚，指定獲得另一種已開放的碎片，必定成功。集齊十二種後，點擊初心碎片觀看終章。\n\n本機模擬，切換月份或重新整理會重設庫存。\n右下角可切換月份及重播序幕。'
+              '每月開啟一個國度，未開放的碎片以剪影呈現。\n收藏印記會在消耗碎片後保留。\n商城每三個月更新一次，任意碎片按月份順序扣除。三月起可任選兩枚碎片（可同種或不同種），指定獲得一月至當月已開放的碎片，產出不可與投入的種類相同，必定成功。集齊十二種後，點擊初心碎片觀看終章。\n\n本機模擬，切換月份或重新整理會重設庫存。\n右下角可切換月份及重播序幕。'
             );
             break;
           case 'panel':
