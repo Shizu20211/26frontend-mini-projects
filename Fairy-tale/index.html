@@ -1508,7 +1508,8 @@
           ' '
         );
       const chapters = ['殘陽', '新月', '血月', '破曉'],
-        roman = ['I', 'II', 'III', 'IV'];
+        roman = ['I', 'II', 'III', 'IV'],
+        shopMonths = ['Jan.- Mar.', 'Apr.- Jun.', 'Jul.- Sep.', 'Oct.- Dec.'];
       const prose = [
         '殘陽如血，最後一縷日光正迅速消逝。\n暮色吞沒大地以前，\n那份難以言喻的不安，似乎正悄然逼近。',
         '新月之夜，微光若隱若現，映照著前路。\n沿著這道光走向彼方，\n等待著我們的，究竟是吉，還是凶？',
@@ -1701,7 +1702,7 @@
           page === 1
             ? sheet(
                 'right',
-                `目前為【第${'一二三四'[q]}期 ${q * 3 + 1}–${q * 3 + 3}月】`,
+                `Chapter&nbsp; ${roman[q]}&nbsp; ${shopMonths[q]}`,
                 '碎片商城',
                 '<p class="shop-note">商城每三個月更新一次</p><div class="list">' +
                   rewards()
