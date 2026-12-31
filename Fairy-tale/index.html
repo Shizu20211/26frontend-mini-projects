@@ -878,26 +878,45 @@
       height: clamp(25px, 7cqw, 80px);
       margin: 0;
     }
-    .illustrated-shop button:only-child {
+    .right .list.illustrated-shop {
+      position: absolute;
+      inset: 15cqw 3.5cqw 12cqw;
+      margin: 0;
+      padding: 0 4px 2px 0;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: none;
+      grid-auto-rows: minmax(max(88px, 12cqw), auto);
+      overflow: hidden auto;
+      overscroll-behavior-y: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #8d574a #ead3ac80;
+    }
+    @supports selector(::-webkit-scrollbar) {
+      .right .list.illustrated-shop {
+        scrollbar-width: auto;
+        scrollbar-color: auto;
+      }
+    }
+    .illustrated-shop::-webkit-scrollbar {
+      width: 4px;
+    }
+    .illustrated-shop::-webkit-scrollbar-track {
+      background: #ead3ac80;
+      border-radius: 4px;
+    }
+    .illustrated-shop::-webkit-scrollbar-thumb {
+      background: #8d574a;
+      border-radius: 4px;
+    }
+    .illustrated-shop + .shop-note {
+      position: absolute;
+      inset: auto 0 9.5cqw;
+    }
+    .illustrated-shop button:last-child:nth-child(odd) {
       grid-column: 1 / -1;
     }
     .list .reward-term {
       font-weight: 700;
-    }
-    .shop-pager {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 0.65em;
-      font-size: clamp(11px, 1.4cqw, 17px);
-    }
-    .shop-pager button {
-      min-width: 32px;
-      min-height: 28px;
-      color: #75421f;
-    }
-    .shop-pager button:disabled {
-      opacity: 0.35;
     }
     #content .reward-art img {
       width: auto;
@@ -922,8 +941,8 @@
     }
     @media (max-aspect-ratio: 1/1) {
       .right .list.illustrated-shop {
-        grid-template-rows: repeat(2, minmax(0, 1fr));
-        bottom: calc(max(11cqw, 55px) + 44px);
+        grid-auto-rows: minmax(72px, auto);
+        bottom: calc(max(11cqw, 55px) + max(16px, 2cqw));
       }
       .right .list.illustrated-shop button {
         display: flex;
@@ -932,8 +951,8 @@
         justify-content: center;
         line-height: 1;
       }
-      .right .illustrated-shop button:only-child {
-        grid-row: 1 / -1;
+      .illustrated-shop + .shop-note {
+        bottom: max(11cqw, 55px);
       }
       .right .illustrated-shop .reward-art {
         width: 100%;
@@ -953,12 +972,6 @@
       .right .illustrated-shop .multi-cost .cost-icon {
         width: 1em;
         height: 1em;
-      }
-      .shop-pager {
-        position: absolute;
-        bottom: calc(max(11cqw, 55px) + 14px);
-        left: 0;
-        right: 0;
       }
     }
     #fusion-status {
@@ -1641,7 +1654,6 @@
       // Each desktop spread becomes two independently navigable pages in portrait.
       const portrait = matchMedia('(max-aspect-ratio:1/1)');
       let sideIndex = 0;
-      let shopPage = 0;
       const fragmentName = (i) => names[i] + '碎片';
       const seal = (i) =>
         '<div class="seal">' +
@@ -1689,7 +1701,6 @@
         selected = [];
         historyList = [];
         page = 0;
-        shopPage = 0;
         sideIndex = 0;
         theme();
         render();
@@ -1740,7 +1751,6 @@
             : '收藏進度　' + seen.filter(Boolean).length + ' / 12'
         );
       }
-      const shopPageSize = 4;
       const chapterOneRewards = [
         { title: '滿 150 折 10 折價券 ×5', count: 1, art: ['coupon.svg'] },
         { title: '神翼聖冕頭框', term: '180 天', count: 2, art: ['wing_crown.gif'] },
@@ -1793,7 +1803,9 @@
                 thumbnail && file !== 'coupon.svg'
                   ? file.replace(/\.[^.]+$/, '-thumb.png')
                   : file;
-              return `<img src="img/shop/${src}" alt="" decoding="async">`;
+              return `<img src="img/shop/${src}" alt="" decoding="async"${
+                thumbnail ? ' loading="lazy"' : ''
+              }>`;
             })
             .join('') +
           '</span>'
@@ -1807,13 +1819,10 @@
       function shopContents() {
         const items = rewards();
         const illustrated = q === 0;
-        const count = illustrated ? Math.ceil(items.length / shopPageSize) : 1;
-        const start = illustrated ? shopPage * shopPageSize : 0;
         const cards = items
-          .slice(start, illustrated ? start + shopPageSize : items.length)
           .map((item, i) =>
             btn(
-              'buy' + (start + i),
+              'buy' + i,
               shopArt(item, true) +
                 `<strong>${item.title}</strong>` +
                 (item.term ? `<span class="reward-term">${item.term}</span>` : '') +
@@ -1824,19 +1833,12 @@
             )
           )
           .join('');
-        const nav = illustrated
-          ? `<nav class="shop-pager" aria-label="藏品分頁">
-          <button data-do="shop-prev" aria-label="上一批藏品" ${
-            shopPage === 0 ? 'disabled' : ''
-          }>‹</button>
-          <span>${shopPage + 1} / ${count}</span>
-          <button data-do="shop-next" aria-label="下一批藏品" ${
-            shopPage === count - 1 ? 'disabled' : ''
-          }>›</button>
-        </nav>`
+        const listClass = illustrated ? 'list illustrated-shop' : 'list';
+        const attributes = illustrated
+          ? ' tabindex="0" role="region" aria-label="商城藏品"'
           : '';
-        return `<div class="list${illustrated ? ' illustrated-shop' : ''}">${cards}</div>
-          ${nav}<p class="shop-note">商城每三個月更新一次</p>`;
+        return `<div class="${listClass}"${attributes}>${cards}</div>
+          <p class="shop-note">商城每三個月更新一次</p>`;
       }
       function render() {
         if (portrait.matches && page === 2) sideIndex = 1;
@@ -2386,7 +2388,9 @@
             if (!payable()) return show('碎片不足', '請重新確認持有數量。');
             payment.forEach((id) => stock[id]--);
             historyList.unshift('兌換 · ' + title);
+            const scrollTop = $('.illustrated-shop')?.scrollTop;
             render();
+            if (scrollTop != null) $('.illustrated-shop').scrollTop = scrollTop;
             show('兌換成功', title);
           },
           '確認兌換'
@@ -2893,7 +2897,10 @@
       book.addEventListener(
         'touchstart',
         (event) => {
-          touchStart = event.touches.length === 1 ? event.touches[0] : null;
+          touchStart =
+            event.touches.length === 1 && !event.target.closest('.illustrated-shop')
+              ? event.touches[0]
+              : null;
         },
         { passive: true }
       );
@@ -3104,10 +3111,6 @@
         if (a.startsWith('page')) return turn(i);
         if (a.startsWith('gem')) return detail(i);
         if (a.startsWith('buy')) return buy(i);
-        if (a === 'shop-prev' || a === 'shop-next') {
-          shopPage += a === 'shop-prev' ? -1 : 1;
-          return render();
-        }
         if (a.startsWith('pick')) {
           if (page === 1) return detail(i);
           toggleIngredient(selected, i);
