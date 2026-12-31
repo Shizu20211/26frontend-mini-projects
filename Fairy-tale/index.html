@@ -864,6 +864,103 @@
       background: radial-gradient(circle, white 0 41%, var(--core) 48%, transparent 71%);
       filter: drop-shadow(0 0 1cqw var(--light));
     }
+    .reward-art {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3em;
+    }
+    .list .reward-art {
+      display: flex;
+    }
+    .illustrated-shop img:not(.cost-icon) {
+      width: min(42%, 8cqw);
+      height: clamp(25px, 7cqw, 80px);
+      margin: 0;
+    }
+    .illustrated-shop button:only-child {
+      grid-column: 1 / -1;
+    }
+    .list .reward-term {
+      font-weight: 700;
+    }
+    .shop-pager {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.65em;
+      font-size: clamp(11px, 1.4cqw, 17px);
+    }
+    .shop-pager button {
+      min-width: 32px;
+      min-height: 28px;
+      color: #75421f;
+    }
+    .shop-pager button:disabled {
+      opacity: 0.35;
+    }
+    #content .reward-art img {
+      width: auto;
+      max-width: min(42%, 160px);
+      max-height: min(22dvh, 160px);
+      object-fit: contain;
+    }
+    .shop-payment {
+      display: grid;
+      gap: 0.35em;
+      max-width: 320px;
+      margin: auto;
+    }
+    .shop-payment label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4em;
+    }
+    .shop-payment select {
+      min-width: 3em;
+    }
+    @media (max-aspect-ratio: 1/1) {
+      .right .list.illustrated-shop {
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        bottom: calc(max(11cqw, 55px) + 44px);
+      }
+      .right .list.illustrated-shop button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+      }
+      .right .illustrated-shop button:only-child {
+        grid-row: 1 / -1;
+      }
+      .right .illustrated-shop .reward-art {
+        width: 100%;
+        margin: 0;
+      }
+      .illustrated-shop img:not(.cost-icon) {
+        width: min(46%, 58px);
+        height: clamp(16px, 5cqw, 32px);
+      }
+      .right .illustrated-shop .multi-cost .cost-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .right .illustrated-shop .multi-cost .cost-icon {
+        width: 1em;
+        height: 1em;
+      }
+      .shop-pager {
+        position: absolute;
+        bottom: calc(max(11cqw, 55px) + 14px);
+        left: 0;
+        right: 0;
+      }
+    }
     #fusion-status {
       font-size: clamp(12px, 1.55cqw, 18px);
       line-height: 1.4;
@@ -1544,6 +1641,7 @@
       // Each desktop spread becomes two independently navigable pages in portrait.
       const portrait = matchMedia('(max-aspect-ratio:1/1)');
       let sideIndex = 0;
+      let shopPage = 0;
       const fragmentName = (i) => names[i] + '碎片';
       const seal = (i) =>
         '<div class="seal">' +
@@ -1591,6 +1689,7 @@
         selected = [];
         historyList = [];
         page = 0;
+        shopPage = 0;
         sideIndex = 0;
         theme();
         render();
@@ -1641,14 +1740,103 @@
             : '收藏進度　' + seen.filter(Boolean).length + ' / 12'
         );
       }
+      const shopPageSize = 4;
+      const chapterOneRewards = [
+        { title: '滿 150 折 10 折價券 ×5', count: 1, art: ['coupon.svg'] },
+        { title: '神翼聖冕頭框', term: '180 天', count: 2, art: ['wing_crown.gif'] },
+        { title: '神翼獅皇坐騎', term: '180 天', count: 2, art: ['lion_wing.png'] },
+        {
+          title: '神翼獅皇坐騎',
+          term: '90 天',
+          count: 1,
+          eligible: [0, 1, 2],
+          art: ['lion_wing.png'],
+        },
+        {
+          title: '哈欠豹豹頭框',
+          term: '90 天',
+          count: 1,
+          eligible: [0, 1, 2],
+          art: ['seal_hug.webp'],
+        },
+        { title: '凛冬終結頭銜', term: '30 天', fixed: [0], art: ['winter_end.gif'] },
+        { title: '蔷薇解咒頭銜', term: '30 天', fixed: [1], art: ['rose_spell.gif'] },
+        { title: '血月狩獵頭銜', term: '30 天', fixed: [2], art: ['moon_hunt.gif'] },
+        {
+          title: '神翼聖冕頭框＋神翼獅皇坐騎',
+          term: '永久',
+          fixed: [0, 1, 2],
+          art: ['wing_crown.gif', 'lion_wing.png'],
+        },
+      ];
       function rewards() {
+        if (q === 0) return chapterOneRewards;
         const a = q * 3;
         return [
-          ['滿 150 折 10 ×5', 1],
-          ...[a, a + 1, a + 2].map((i) => [names[i] + '頭框 · 180天', [i]]),
-          ['滿 200 折 20 ×10', 2],
-          ['永久頭框', [a, a + 1, a + 2]],
+          { title: '滿 150 折 10 ×5', count: 1 },
+          ...[a, a + 1, a + 2].map((i) => ({
+            title: names[i] + '頭框',
+            term: '180 天',
+            fixed: [i],
+          })),
+          { title: '滿 200 折 20 ×10', count: 2 },
+          { title: '永久頭框', fixed: [a, a + 1, a + 2] },
         ];
+      }
+      function shopArt(reward, thumbnail = false) {
+        if (!reward.art) return '';
+        return (
+          '<span class="reward-art">' +
+          reward.art
+            .map((file) => {
+              const src =
+                thumbnail && file !== 'coupon.svg'
+                  ? file.replace(/\.[^.]+$/, '-thumb.png')
+                  : file;
+              return `<img src="img/shop/${src}" alt="" decoding="async">`;
+            })
+            .join('') +
+          '</span>'
+        );
+      }
+      function rewardCost(reward) {
+        if (reward.fixed) return reward.fixed.map(costItem).join('＋');
+        if (reward.eligible) return reward.eligible.map(costItem).join('／') + ' 任選一枚';
+        return '任意碎片 ×' + reward.count;
+      }
+      function shopContents() {
+        const items = rewards();
+        const illustrated = q === 0;
+        const count = illustrated ? Math.ceil(items.length / shopPageSize) : 1;
+        const start = illustrated ? shopPage * shopPageSize : 0;
+        const cards = items
+          .slice(start, illustrated ? start + shopPageSize : items.length)
+          .map((item, i) =>
+            btn(
+              'buy' + (start + i),
+              shopArt(item, true) +
+                `<strong>${item.title}</strong>` +
+                (item.term ? `<span class="reward-term">${item.term}</span>` : '') +
+                `<span class="${
+                  (item.fixed || item.eligible || []).length > 1 ? 'multi-cost' : ''
+                }">${rewardCost(item)}</span>` +
+                (illustrated ? '' : '<span>兌換 ›</span>')
+            )
+          )
+          .join('');
+        const nav = illustrated
+          ? `<nav class="shop-pager" aria-label="藏品分頁">
+          <button data-do="shop-prev" aria-label="上一批藏品" ${
+            shopPage === 0 ? 'disabled' : ''
+          }>‹</button>
+          <span>${shopPage + 1} / ${count}</span>
+          <button data-do="shop-next" aria-label="下一批藏品" ${
+            shopPage === count - 1 ? 'disabled' : ''
+          }>›</button>
+        </nav>`
+          : '';
+        return `<div class="list${illustrated ? ' illustrated-shop' : ''}">${cards}</div>
+          ${nav}<p class="shop-note">商城每三個月更新一次</p>`;
       }
       function render() {
         if (portrait.matches && page === 2) sideIndex = 1;
@@ -1711,22 +1899,7 @@
                 'right',
                 `Chapter&nbsp; ${roman[q]}&nbsp; ${shopMonths[q]}`,
                 '碎片商城',
-                '<div class="list">' +
-                  rewards()
-                    .map(([name, cost], i) =>
-                      btn(
-                        'buy' + i,
-                        `<strong>${name}</strong><span class="${
-                          cost.length > 1 ? 'multi-cost' : ''
-                        }">` +
-                          (typeof cost === 'number'
-                            ? '任意碎片 ×' + cost
-                            : cost.map(costItem).join('＋')) +
-                          '</span><span>兌換 ›</span>'
-                      )
-                    )
-                    .join('') +
-                  '</div><p class="shop-note">商城每三個月更新一次</p>',
+                shopContents(),
                 portrait.matches ? '' : btn('page2', '碎片熔爐　→', 'action')
               )
             : sheet(
@@ -2194,26 +2367,82 @@
         )}</span><img class="cost-icon" src="${atlasImage(i)}" alt=""></span>`;
       }
       function buy(i) {
-        const [title, cost] = rewards()[i],
-          any = typeof cost === 'number';
-        const ids = any ? stock.flatMap((n, j) => Array(n).fill(j)).slice(0, cost) : cost;
-        if ((any && ids.length < cost) || ids.some((j) => !stock[j]))
-          return show('碎片不足', '目前尚無法兌換「' + title + '」。');
+        const reward = rewards()[i];
+        if (!reward) return;
+        const title = reward.title + (reward.term ? '・' + reward.term : '');
+        const eligible = reward.eligible || files.map((_, id) => id).filter((id) => id <= m);
+        const payment = reward.fixed ? [...reward.fixed] : [];
+        const required = reward.fixed ? reward.fixed.length : reward.count;
+        function payable() {
+          return (
+            payment.length === required &&
+            payment.every((id) => stock[id] >= payment.filter((item) => item === id).length)
+          );
+        }
         show(
-          '兌換確認',
-          '將消耗 ' +
-            ids.map(costItem).join('、') +
-            '\n兌換「' +
-            title +
-            '」\n僅供試玩，不會實際發獎。',
+          title,
+          shopArt(reward) + '<br>需要消耗碎片<br>' + rewardCost(reward) + '<br>僅供試玩',
           () => {
-            ids.forEach((j) => stock[j]--);
+            if (!payable()) return show('碎片不足', '請重新確認持有數量。');
+            payment.forEach((id) => stock[id]--);
             historyList.unshift('兌換 · ' + title);
             render();
             show('兌換成功', title);
           },
           '確認兌換'
         );
+        const content = el('content');
+        if (!reward.fixed) {
+          const choices = eligible
+            .map(
+              (id) => `<label>
+            ${costItem(id)} · 持有 ${stock[id]}
+            <select data-pay="${id}" aria-label="${fragmentName(id)}兌換枚數" ${
+                stock[id] ? '' : 'disabled'
+              }>
+              ${Array.from(
+                { length: Math.min(required, stock[id]) + 1 },
+                (_, n) => `<option value="${n}">${n}</option>`
+              ).join('')}
+            </select></label>`
+            )
+            .join('');
+          content.insertAdjacentHTML(
+            'beforeend',
+            '<div class="shop-payment">' + choices + '</div>'
+          );
+        }
+        content.insertAdjacentHTML(
+          'beforeend',
+          '<p id="shop-selection" aria-live="polite"></p>'
+        );
+        const fields = [...content.querySelectorAll('[data-pay]')];
+        function updatePayment() {
+          if (!reward.fixed)
+            payment.splice(
+              0,
+              payment.length,
+              ...fields.flatMap((field) =>
+                Array(Number(field.value)).fill(Number(field.dataset.pay))
+              )
+            );
+          el('ok').disabled = !payable();
+          const stockEnough = reward.fixed
+            ? payable()
+            : eligible.reduce((total, id) => total + stock[id], 0) >= required;
+          const missing = reward.fixed ? reward.fixed.filter((id) => !stock[id]) : [];
+          el('shop-selection').innerHTML = !stockEnough
+            ? '碎片不足' +
+              (missing.length ? ' · 缺少 ' + missing.map(costItem).join('、') : '')
+            : (payment.length ? '將消耗 ' + payment.map(costItem).join('、') + ' · ' : '') +
+              '已選 ' +
+              payment.length +
+              ' / ' +
+              required +
+              ' 枚';
+        }
+        fields.forEach((field) => field.addEventListener('change', updatePayment));
+        updatePayment();
       }
       function furnaceArt() {
         const marks = Array.from(
@@ -2875,6 +3104,10 @@
         if (a.startsWith('page')) return turn(i);
         if (a.startsWith('gem')) return detail(i);
         if (a.startsWith('buy')) return buy(i);
+        if (a === 'shop-prev' || a === 'shop-next') {
+          shopPage += a === 'shop-prev' ? -1 : 1;
+          return render();
+        }
         if (a.startsWith('pick')) {
           if (page === 1) return detail(i);
           toggleIngredient(selected, i);
@@ -2898,7 +3131,7 @@
           case 'rules':
             show(
               '活動規則 · 試玩',
-              '每月開啟一個國度，未開放的碎片以剪影呈現。\n收藏印記會在消耗碎片後保留。\n商城每三個月更新一次，任意碎片按月份順序扣除。三月起可任選兩枚碎片（可同種或不同種），指定獲得一月至當月已開放的碎片，產出不可與投入的種類相同，必定成功。集齊十二種後，點擊初心碎片觀看終章。\n\n本機模擬，切換月份或重新整理會重設庫存。\n右下角可切換月份及重播序幕。'
+              '每月開啟一個國度，未開放的碎片以剪影呈現。\n收藏印記會在消耗碎片後保留。\n商城每三個月更新一次，兌換時依商品條件選擇碎片。三月起可任選兩枚碎片（可同種或不同種），指定獲得一月至當月已開放的碎片，產出不可與投入的種類相同，必定成功。集齊十二種後，點擊初心碎片觀看終章。\n\n本機模擬，切換月份或重新整理會重設庫存。\n右下角可切換月份及重播序幕。'
             );
             break;
           case 'panel':
